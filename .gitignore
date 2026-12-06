@@ -1,0 +1,21 @@
+# Python & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Test / tool caches
+.pytest_cache/
+.tripsitter/
+.worktrees/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Build / dist archives
+dist/
+*.zip

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "genealogy-sitter",
+  "displayName": "Genealogy Sitter",
+  "version": "0.1.0",
+  "description": "Deterministic Genealogical Proof Standard (GPS) auditor, living-person privacy scrubber, phonetic/Bayesian record linker, GEDCOM 5.5.1 engine, and multi-surface sync guard.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run /gps-audit on our family tree GEDCOM or JSON graph to catch biological impossibilities, Ahnentafel breaks, and unsupported claims",
+    "Run /gps-redact before publishing to verify zero living-person PII, EXIF filenames, or SSN leaks across all surfaces",
+    "Run /gps-search to generate phonetic surname variants, historical county jurisdictions, and Fellegi-Sunter match scores"
+  ],
+  "author": {
+    "name": "Jim Krider",
+    "url": "https://github.com/JimKrider"
+  },
+  "homepage": "https://github.com/JimKrider/genealogy-sitter",
+  "repository": "https://github.com/JimKrider/genealogy-sitter",
+  "license": "Apache-2.0",
+  "keywords": [
+    "genealogy",
+    "gedcom",
+    "gps",
+    "privacy-redaction",
+    "record-linkage",
+    "ahnentafel",
+    "verification"
+  ]
+}

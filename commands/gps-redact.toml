@@ -1,0 +1,7 @@
+description = "Scrub living-person PII, SSNs, and camera EXIF filenames across primary and secondary surfaces before public export."
+prompt = """
+Load `skills/gps-redact/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --public-mode --check-living-pii --strict --json`.
+Ensure zero living names, birth dates, SSNs, or raw camera filenames appear in public outputs.
+
+Target: {{args}}
+"""

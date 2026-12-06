@@ -1,0 +1,7 @@
+description = "Run deterministic and blind-agent Genealogical Proof Standard (GPS) audits on a GEDCOM or JSON lineage graph."
+prompt = """
+Load `skills/gps-audit/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --strict --json`.
+Report all BLOCKER, MAJOR, and NIT findings by Person ID, code, and required corrective proof.
+
+Target: {{args}}
+"""

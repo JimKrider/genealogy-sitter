@@ -1,0 +1,47 @@
+0 HEAD
+1 SOUR genealogy-sitter-example
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Thomas /Alden/
+1 SEX M
+1 BIRT
+2 DATE 12 APR 1840
+2 PLAC Lancaster County, Pennsylvania
+1 DEAT
+2 DATE 18 NOV 1912
+2 PLAC Lancaster County, Pennsylvania
+1 NOTE K#1 | 1900 US Federal Census, Lancaster County, PA
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Henry /Alden/
+1 SEX M
+1 BIRT
+2 DATE 4 JUN 1812
+2 PLAC Lancaster County, Pennsylvania
+1 DEAT
+2 DATE 22 JAN 1885
+2 PLAC Lancaster County, Pennsylvania
+1 NOTE K#2 | 1850 US Federal Census, Lancaster County, PA
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Clara /Weber/
+1 SEX F
+1 BIRT
+2 DATE 19 SEP 1816
+2 PLAC Lancaster County, Pennsylvania
+1 DEAT
+2 DATE 9 MAR 1891
+2 PLAC Lancaster County, Pennsylvania
+1 NOTE K#3 | 1850 US Federal Census, Lancaster County, PA
+1 FAMS @F1@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+1 MARR
+2 DATE 15 MAY 1838
+2 PLAC Lancaster County, Pennsylvania
+0 TRLR

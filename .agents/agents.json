@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "path": "agents"
+    }
+  ],
+  "modelTiers": {
+    "gps-inquisitor": {
+      "tier": "reasoning"
+    },
+    "gps-reconciler": {
+      "tier": "reasoning"
+    },
+    "gps-privacy-sync": {
+      "tier": "fast"
+    }
+  }
+}

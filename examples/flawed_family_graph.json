@@ -1,0 +1,98 @@
+{
+  "metadata": {
+    "title": "Planted 12-Defect GPS Benchmark Graph"
+  },
+  "nodes": [
+    {
+      "id": "P1",
+      "name": "Arthur Mercer",
+      "given_name": "Arthur",
+      "surname": "Mercer",
+      "sex": "M",
+      "birth_date": "1850-05-10",
+      "birth_place": "Philadelphia, Pennsylvania",
+      "death_date": "1920-01-14",
+      "death_place": "Philadelphia, Pennsylvania",
+      "ahnentafel": "K#1",
+      "is_direct_ancestor": true,
+      "confidence": "High",
+      "sources": ["WikiTree Family Profile #99999"],
+      "notes": "Biographical note claims Arthur was born 1862 in Ohio."
+    },
+    {
+      "id": "P2",
+      "name": "Samuel Mercer",
+      "given_name": "Samuel",
+      "surname": "Mercer",
+      "sex": "M",
+      "birth_date": "1735-03-02",
+      "birth_place": "Montgomery County, Pennsylvania",
+      "death_date": "1790-06-10",
+      "death_place": "Montgomery County, Pennsylvania",
+      "ahnentafel": "K#4",
+      "is_direct_ancestor": true
+    },
+    {
+      "id": "P3",
+      "name": "Martha Hayes",
+      "given_name": "Martha",
+      "surname": "Hayes",
+      "sex": "M",
+      "birth_date": "1792-08-12",
+      "birth_place": "Italy",
+      "death_date": "1875-11-08",
+      "death_place": "Philadelphia, Pennsylvania",
+      "ahnentafel": "K#3",
+      "is_direct_ancestor": true
+    },
+    {
+      "id": "P4",
+      "name": "Sibling Mercer",
+      "given_name": "Sibling",
+      "surname": "Mercer",
+      "sex": "M",
+      "birth_date": "1850-06-24",
+      "birth_place": "Philadelphia, Pennsylvania",
+      "death_date": "1920-01-14",
+      "death_place": "Philadelphia, Pennsylvania"
+    },
+    {
+      "id": "P5",
+      "name": "Collateral Uncle Mercer",
+      "given_name": "Collateral Uncle",
+      "surname": "Mercer",
+      "sex": "M",
+      "birth_date": "1820-01-01",
+      "death_date": "1880-01-01",
+      "ahnentafel": "K#None",
+      "is_direct_ancestor": true
+    },
+    {
+      "id": "P6",
+      "name": "Jordan Living Example",
+      "given_name": "Jordan",
+      "surname": "Example",
+      "sex": "F",
+      "birth_date": "1992-07-19",
+      "is_living": true,
+      "notes": "Photo IMG_4821.HEIC and reference 123-45-6789"
+    }
+  ],
+  "families": [
+    {
+      "id": "F1",
+      "husb": "P2",
+      "wife": "P3",
+      "children": ["P1", "P4"],
+      "marriage_date": "1795-08-10",
+      "marriage_place": "Philadelphia, Pennsylvania"
+    },
+    {
+      "id": "F2",
+      "husb": "P6",
+      "wife": null,
+      "children": [],
+      "notes": "Jordan Living Example was born 1992-07-19."
+    }
+  ]
+}

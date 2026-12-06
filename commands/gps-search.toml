@@ -1,0 +1,7 @@
+description = "Generate phonetic name variants, resolve historical county boundaries, score Fellegi-Sunter matches, and scan manifests."
+prompt = """
+Load `skills/gps-search/SKILL.md` and execute the requested operation via `scripts/gps_search_and_link.py`.
+Respect the <= 1 req/sec open-archive rate limit and never attempt to bypass CAPTCHAs, login walls, or paywalls.
+
+Query: {{args}}
+"""

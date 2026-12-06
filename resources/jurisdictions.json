@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Historical jurisdiction formation and civil vital registration start years for genealogical anachronism detection.",
+  "jurisdictions": [
+    {
+      "id": "italy_nation",
+      "label": "Italy (Unified Kingdom)",
+      "patterns": ["\\bitaly\\b", "\\bitalia\\b"],
+      "formed_year": 1861,
+      "civil_vital_start_year": 1866,
+      "parent_jurisdiction": "Kingdom of the Two Sicilies / Papal States / Kingdom of Sardinia / Lombardy-Venetia (use region/state active on event date)"
+    },
+    {
+      "id": "germany_nation",
+      "label": "Germany (German Empire)",
+      "patterns": ["\\bgermany\\b", "\\bdeutschland\\b"],
+      "formed_year": 1871,
+      "civil_vital_start_year": 1876,
+      "parent_jurisdiction": "Electorate/Grand Duchy of Baden, Kingdom of Bavaria, Kingdom of Prussia, Kingdom of Wuerttemberg, or Palatinate (Pfalz)"
+    },
+    {
+      "id": "baden_wuerttemberg",
+      "label": "Baden-Wuerttemberg, Germany",
+      "patterns": ["baden-w[uü]rttemberg"],
+      "formed_year": 1952,
+      "civil_vital_start_year": 1952,
+      "parent_jurisdiction": "Grand Duchy of Baden or Kingdom of Wuerttemberg (historical state prior to 1952)"
+    },
+    {
+      "id": "rhineland_palatinate",
+      "label": "Rhineland-Palatinate, Germany",
+      "patterns": ["rhineland-palatinate", "rheinland-pfalz"],
+      "formed_year": 1946,
+      "civil_vital_start_year": 1946,
+      "parent_jurisdiction": "Rhenish Palatinate (Rheinpfalz, Bavaria) or Prussian Rhine Province"
+    },
+    {
+      "id": "ireland_civil",
+      "label": "Ireland (Civil Registration)",
+      "patterns": ["\\bireland\\b"],
+      "formed_year": 1801,
+      "civil_vital_start_year": 1864,
+      "parent_jurisdiction": "Church of Ireland / Roman Catholic Parish Registers (pre-1864 civil registration; marriages began 1845 for non-Catholics)"
+    },
+    {
+      "id": "england_wales_civil",
+      "label": "England and Wales (GRO Civil Registration)",
+      "patterns": ["\\bengland\\b", "\\bwales\\b"],
+      "formed_year": 1536,
+      "civil_vital_start_year": 1837,
+      "parent_jurisdiction": "Church of England Parish Registers and Bishops Transcripts (pre-July 1837)"
+    },
+    {
+      "id": "scotland_civil",
+      "label": "Scotland (Statutory Civil Registration)",
+      "patterns": ["\\bscotland\\b"],
+      "formed_year": 1707,
+      "civil_vital_start_year": 1855,
+      "parent_jurisdiction": "Church of Scotland Old Parish Registers (pre-1855)"
+    },
+    {
+      "id": "us_west_virginia",
+      "label": "West Virginia",
+      "patterns": ["\\bwest virginia\\b", ",\\s*wv\\b"],
+      "formed_year": 1863,
+      "civil_vital_start_year": 1863,
+      "parent_jurisdiction": "Virginia (prior to 20 Jun 1863)"
+    },
+    {
+      "id": "us_kentucky",
+      "label": "Kentucky",
+      "patterns": ["\\bkentucky\\b", ",\\s*ky\\b"],
+      "formed_year": 1792,
+      "civil_vital_start_year": 1911,
+      "parent_jurisdiction": "Kentucky County / Fincastle County, Virginia (prior to 1 Jun 1792)"
+    },
+    {
+      "id": "us_ohio",
+      "label": "Ohio",
+      "patterns": ["\\bohio\\b", ",\\s*oh\\b"],
+      "formed_year": 1803,
+      "civil_vital_start_year": 1908,
+      "parent_jurisdiction": "Northwest Territory (1787-1803)"
+    },
+    {
+      "id": "us_indiana",
+      "label": "Indiana",
+      "patterns": ["\\bindiana\\b", ",\\s*in\\b"],
+      "formed_year": 1816,
+      "civil_vital_start_year": 1907,
+      "parent_jurisdiction": "Indiana Territory (1800-1816) or Northwest Territory"
+    },
+    {
+      "id": "us_illinois",
+      "label": "Illinois",
+      "patterns": ["\\billinois\\b", ",\\s*il\\b"],
+      "formed_year": 1818,
+      "civil_vital_start_year": 1916,
+      "parent_jurisdiction": "Illinois Territory (1809-1818) or Indiana Territory"
+    },
+    {
+      "id": "us_oklahoma",
+      "label": "Oklahoma",
+      "patterns": ["\\boklahoma\\b", ",\\s*ok\\b"],
+      "formed_year": 1907,
+      "civil_vital_start_year": 1908,
+      "parent_jurisdiction": "Indian Territory / Oklahoma Territory (prior to 16 Nov 1907)"
+    },
+    {
+      "id": "pa_lancaster",
+      "label": "Lancaster County, Pennsylvania",
+      "patterns": ["lancaster\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1729,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Chester County, Pennsylvania"
+    },
+    {
+      "id": "pa_york",
+      "label": "York County, Pennsylvania",
+      "patterns": ["york\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1749,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Lancaster County, Pennsylvania"
+    },
+    {
+      "id": "pa_cumberland",
+      "label": "Cumberland County, Pennsylvania",
+      "patterns": ["cumberland\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1750,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Lancaster County, Pennsylvania"
+    },
+    {
+      "id": "pa_berks",
+      "label": "Berks County, Pennsylvania",
+      "patterns": ["berks\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1752,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Philadelphia, Chester, and Lancaster Counties, Pennsylvania"
+    },
+    {
+      "id": "pa_northampton",
+      "label": "Northampton County, Pennsylvania",
+      "patterns": ["northampton\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1752,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Bucks County, Pennsylvania"
+    },
+    {
+      "id": "pa_bedford",
+      "label": "Bedford County, Pennsylvania",
+      "patterns": ["bedford\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1771,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Cumberland County, Pennsylvania"
+    },
+    {
+      "id": "pa_westmoreland",
+      "label": "Westmoreland County, Pennsylvania",
+      "patterns": ["westmoreland\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1773,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Bedford County, Pennsylvania"
+    },
+    {
+      "id": "pa_montgomery",
+      "label": "Montgomery County, Pennsylvania",
+      "patterns": ["montgomery\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1784,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Philadelphia County, Pennsylvania"
+    },
+    {
+      "id": "pa_dauphin",
+      "label": "Dauphin County, Pennsylvania",
+      "patterns": ["dauphin\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1785,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Lancaster County, Pennsylvania"
+    },
+    {
+      "id": "pa_lebanon",
+      "label": "Lebanon County, Pennsylvania",
+      "patterns": ["lebanon\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1813,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Dauphin and Lancaster Counties, Pennsylvania"
+    },
+    {
+      "id": "pa_lehigh",
+      "label": "Lehigh County, Pennsylvania",
+      "patterns": ["lehigh\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1812,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Northampton County, Pennsylvania"
+    },
+    {
+      "id": "pa_blair",
+      "label": "Blair County, Pennsylvania",
+      "patterns": ["blair\\s*(?:co\\.?|county)?,\\s*(?:pa|pennsylvania)"],
+      "formed_year": 1846,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Huntingdon and Bedford Counties, Pennsylvania"
+    },
+    {
+      "id": "nj_sussex",
+      "label": "Sussex County, New Jersey",
+      "patterns": ["sussex\\s*(?:co\\.?|county)?,\\s*(?:nj|new jersey)"],
+      "formed_year": 1753,
+      "civil_vital_start_year": 1848,
+      "parent_jurisdiction": "Morris County, New Jersey"
+    },
+    {
+      "id": "nj_warren",
+      "label": "Warren County, New Jersey",
+      "patterns": ["warren\\s*(?:co\\.?|county)?,\\s*(?:nj|new jersey)"],
+      "formed_year": 1824,
+      "civil_vital_start_year": 1848,
+      "parent_jurisdiction": "Sussex County, New Jersey"
+    },
+    {
+      "id": "ny_nassau",
+      "label": "Nassau County, New York",
+      "patterns": ["nassau\\s*(?:co\\.?|county)?,\\s*(?:ny|new york)"],
+      "formed_year": 1899,
+      "civil_vital_start_year": 1899,
+      "parent_jurisdiction": "Queens County, New York"
+    },
+    {
+      "id": "ny_bronx",
+      "label": "Bronx County, New York",
+      "patterns": ["bronx\\s*(?:co\\.?|county)?,\\s*(?:ny|new york)"],
+      "formed_year": 1914,
+      "civil_vital_start_year": 1914,
+      "parent_jurisdiction": "New York County (Manhattan) or Westchester County (pre-1874/1895)"
+    },
+    {
+      "id": "nc_rowan",
+      "label": "Rowan County, North Carolina",
+      "patterns": ["rowan\\s*(?:co\\.?|county)?,\\s*(?:nc|north carolina)"],
+      "formed_year": 1753,
+      "civil_vital_start_year": 1913,
+      "parent_jurisdiction": "Anson County, North Carolina"
+    },
+    {
+      "id": "nc_iredell",
+      "label": "Iredell County, North Carolina",
+      "patterns": ["iredell\\s*(?:co\\.?|county)?,\\s*(?:nc|north carolina)"],
+      "formed_year": 1788,
+      "civil_vital_start_year": 1913,
+      "parent_jurisdiction": "Rowan County, North Carolina"
+    },
+    {
+      "id": "va_augusta",
+      "label": "Augusta County, Virginia",
+      "patterns": ["augusta\\s*(?:co\\.?|county)?,\\s*(?:va|virginia)"],
+      "formed_year": 1738,
+      "civil_vital_start_year": 1853,
+      "parent_jurisdiction": "Orange County, Virginia"
+    },
+    {
+      "id": "va_shenandoah",
+      "label": "Shenandoah County, Virginia",
+      "patterns": ["shenandoah\\s*(?:co\\.?|county)?,\\s*(?:va|virginia)"],
+      "formed_year": 1772,
+      "civil_vital_start_year": 1853,
+      "parent_jurisdiction": "Frederick County, Virginia (named Dunmore County 1772-1778)"
+    },
+    {
+      "id": "ga_spalding",
+      "label": "Spalding County, Georgia",
+      "patterns": ["spalding\\s*(?:co\\.?|county)?,\\s*(?:ga|georgia)"],
+      "formed_year": 1851,
+      "civil_vital_start_year": 1919,
+      "parent_jurisdiction": "Pike, Fayette, and Henry Counties, Georgia"
+    },
+    {
+      "id": "ga_fulton",
+      "label": "Fulton County, Georgia",
+      "patterns": ["fulton\\s*(?:co\\.?|county)?,\\s*(?:ga|georgia)"],
+      "formed_year": 1853,
+      "civil_vital_start_year": 1919,
+      "parent_jurisdiction": "DeKalb County, Georgia"
+    },
+    {
+      "id": "oh_hamilton",
+      "label": "Hamilton County, Ohio",
+      "patterns": ["hamilton\\s*(?:co\\.?|county)?,\\s*(?:oh|ohio)"],
+      "formed_year": 1790,
+      "civil_vital_start_year": 1908,
+      "parent_jurisdiction": "Northwest Territory"
+    },
+    {
+      "id": "oh_montgomery",
+      "label": "Montgomery County, Ohio",
+      "patterns": ["montgomery\\s*(?:co\\.?|county)?,\\s*(?:oh|ohio)"],
+      "formed_year": 1803,
+      "civil_vital_start_year": 1908,
+      "parent_jurisdiction": "Hamilton and Ross Counties, Ohio"
+    },
+    {
+      "id": "md_frederick",
+      "label": "Frederick County, Maryland",
+      "patterns": ["frederick\\s*(?:co\\.?|county)?,\\s*(?:md|maryland)"],
+      "formed_year": 1748,
+      "civil_vital_start_year": 1898,
+      "parent_jurisdiction": "Prince George's and Baltimore Counties, Maryland"
+    },
+    {
+      "id": "md_washington",
+      "label": "Washington County, Maryland",
+      "patterns": ["washington\\s*(?:co\\.?|county)?,\\s*(?:md|maryland)"],
+      "formed_year": 1776,
+      "civil_vital_start_year": 1898,
+      "parent_jurisdiction": "Frederick County, Maryland"
+    }
+  ]
+}
