@@ -1,5 +1,4 @@
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,7 +25,6 @@ class TestGpsGate(unittest.TestCase):
         res = gps_gate.run_audit(
             graph_path=REPO_ROOT / "examples" / "flawed_family_graph.json",
             public_mode=True,
-            check_living_pii=True,
         )
         self.assertFalse(res["ok"])
         codes = {f["code"] for f in res["findings"]}
@@ -58,14 +56,6 @@ class TestGpsGate(unittest.TestCase):
         self.assertIn("POSTHUMOUS_MARRIAGE", codes)
         self.assertIn("IMPOSSIBLE_SIBLING_SPACING", codes)
         self.assertIn("JURISDICTION_ANACHRONISM", codes)
-
-    def test_pdf_codec_detector(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            pdf = Path(tmp) / "scan.pdf"
-            pdf.write_bytes(b"%PDF-1.4\n1 0 obj << /Filter /JPXDecode >> endobj\n")
-            flagged = gps_gate.check_pdf_codecs(Path(tmp))
-            self.assertEqual(len(flagged), 1)
-            self.assertIn("JPXDecode", flagged[0]["codecs"])
 
 
 if __name__ == "__main__":

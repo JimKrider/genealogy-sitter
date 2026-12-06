@@ -27,7 +27,7 @@ jobs:
           python3 scripts/gps_gate.py --graph examples/clean_family_graph.json --strict
       - name: Verify flawed benchmark fails as expected
         run: |
-          if python3 scripts/gps_gate.py --graph examples/flawed_family_graph.json --public-mode --check-living-pii --strict; then
+          if python3 scripts/gps_gate.py --graph examples/flawed_family_graph.json --public-mode --strict; then
             echo "Expected flawed_family_graph.json to fail"
             exit 1
           fi

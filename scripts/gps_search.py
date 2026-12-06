@@ -1,29 +1,21 @@
 #!/usr/bin/env python3
-"""Genealogy Sitter Phonetic Expansion, Fellegi-Sunter Linkage & Open-Archive Search.
+"""Genealogy Sitter Historical Name Expansion, Jurisdiction Lookup & Record Scoring.
 
 Zero-dependency Python 3.9+ CLI (stdlib only) supporting:
   --expand-name          Multi-dialect phonetic codes, orthography clusters, Rufname, & OCR variants
   --jurisdiction-lookup  Historical parent jurisdiction lookup for a place + year
   --score-pair           Fellegi-Sunter Bayesian record-linkage scorer with chronological veto gates
-  --manifest-scan        Streaming ship-manifest / census FAN-club window scanner
-  --nara-search          Polite (<=1 req/sec) National Archives Catalog API v2 search
-  --loc-search           Polite (<=1 req/sec) Library of Congress JSON search
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import difflib
 import json
 import math
 import re
 import sys
-import time
 import unicodedata
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -58,7 +50,7 @@ def russell_soundex(word: str) -> str:
 
 
 def cologne_phonetics(word: str) -> str:
-    """Kölner Phonetik (Hans Joachim Postel, 1969) for German/Swiss/Alsatian surnames."""
+    """Kolner Phonetik (Hans Joachim Postel, 1969) for German/Swiss/Alsatian surnames."""
     w = ascii_fold(word).lower()
     w = (
         w.replace("ä", "a")
@@ -138,8 +130,7 @@ def expand_name_variants(
     s_clean = ascii_fold(surname).strip().lower()
     s_variants: set[str] = {s_clean} if s_clean else set()
 
-    clusters = cfg.get("surname_clusters", {})
-    for d_key, group_list in clusters.items():
+    for d_key, group_list in cfg.get("surname_clusters", {}).items():
         if dialect != "all" and d_key != dialect:
             continue
         for cluster in group_list:
@@ -162,8 +153,7 @@ def expand_name_variants(
         if len(tokens) >= 2 and tokens[0] in rufname_prefixes:
             g_variants.add(tokens[1])
             g_variants.add(" ".join(tokens[1:]))
-        eq_map = cfg.get("given_name_equivalents", {})
-        for root_name, equivs in eq_map.items():
+        for root_name, equivs in cfg.get("given_name_equivalents", {}).items():
             pool = [root_name] + equivs
             for tok in tokens:
                 if tok in pool:
@@ -209,22 +199,19 @@ def score_record_pair(
 ) -> dict[str, Any]:
     """Compute Fellegi-Sunter Bayesian log-odds score and posterior P(Match) with hard veto gates."""
     veto_reasons: list[str] = []
-    llr = -2.5  # conservative prior log-odds (~0.075 prior)
+    llr = -2.5
     breakdown: dict[str, float] = {"prior": llr}
 
-    # Veto 1: Sex conflict
     sex_a = str(person_a.get("sex") or "").upper()
     sex_b = str(person_b.get("sex") or "").upper()
     if sex_a in ("M", "F") and sex_b in ("M", "F") and sex_a != sex_b:
         veto_reasons.append(f"Sex mismatch: {sex_a} vs {sex_b}")
 
-    # Veto 2: Death before candidate event year
     death_a = person_a.get("death_year")
     event_b = person_b.get("event_year")
     if isinstance(death_a, int) and isinstance(event_b, int) and event_b > death_a + 1:
         veto_reasons.append(f"Event year {event_b} occurs after death year {death_a}")
 
-    # Surname comparison
     s_a = str(person_a.get("surname") or "")
     s_b = str(person_b.get("surname") or "")
     if s_a and s_b:
@@ -239,7 +226,6 @@ def score_record_pair(
         llr += w
         breakdown["surname"] = w
 
-    # Given name comparison
     g_a = str(person_a.get("given_name") or "")
     g_b = str(person_b.get("given_name") or "")
     if g_a and g_b:
@@ -255,7 +241,6 @@ def score_record_pair(
         llr += w
         breakdown["given_name"] = w
 
-    # Birth year proximity
     by_a = person_a.get("birth_year")
     by_b = person_b.get("birth_year")
     if isinstance(by_a, int) and isinstance(by_b, int):
@@ -273,7 +258,6 @@ def score_record_pair(
         llr += w
         breakdown["birth_year"] = w
 
-    # Place / County overlap
     pl_a = ascii_fold(str(person_a.get("place") or "")).lower()
     pl_b = ascii_fold(str(person_b.get("place") or "")).lower()
     if pl_a and pl_b:
@@ -284,7 +268,6 @@ def score_record_pair(
         llr += w
         breakdown["place"] = w
 
-    # FAN-club anchors (spouse, parent, witness, neighbor)
     anchors_a = {ascii_fold(str(x)).lower() for x in (person_a.get("fan_anchors") or []) if x}
     anchors_b = {ascii_fold(str(x)).lower() for x in (person_b.get("fan_anchors") or []) if x}
     shared_anchors = sorted(anchors_a & anchors_b)
@@ -315,76 +298,25 @@ def score_record_pair(
     }
 
 
-def scan_manifest_window(
-    manifest_path: Path,
-    target_surnames: list[str],
-    window: int = 15,
-) -> dict[str, Any]:
-    """Scan a CSV/TSV passenger manifest or census sheet for surname hits and neighboring FAN companions."""
-    targets = {ascii_fold(t).strip().lower() for t in target_surnames if t.strip()}
-    rows: list[tuple[int, str]] = []
-    if manifest_path.suffix.lower() in (".csv", ".tsv"):
-        delim = "\t" if manifest_path.suffix.lower() == ".tsv" else ","
-        with manifest_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            reader = csv.reader(fh, delimiter=delim)
-            for idx, r in enumerate(reader, start=1):
-                rows.append((idx, " | ".join(r)))
-    else:
-        for idx, line in enumerate(manifest_path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
-            rows.append((idx, line))
-
-    hits: list[dict[str, Any]] = []
-    for idx, (lineno, text) in enumerate(rows):
-        low = ascii_fold(text).lower()
-        matched = [t for t in sorted(targets) if re.search(rf"\b{re.escape(t)}\b", low)]
-        if matched:
-            lo = max(0, idx - window)
-            hi = min(len(rows), idx + window + 1)
-            hits.append({
-                "line": lineno,
-                "matched_surnames": matched,
-                "row": text,
-                "neighbors": [{"line": rows[j][0], "row": rows[j][1]} for j in range(lo, hi) if j != idx],
-            })
-    return {"manifest": manifest_path.name, "window": window, "hit_count": len(hits), "hits": hits}
-
-
-def polite_json_get(url: str, rate_limit_sec: float = 1.0) -> dict[str, Any]:
-    time.sleep(max(1.0, rate_limit_sec))
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "genealogy-sitter/0.1.0 (https://github.com/JimKrider/genealogy-sitter)"},
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="replace"))
-
-
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Genealogy Sitter Phonetics, Linkage & Open-Archive CLI")
+    parser = argparse.ArgumentParser(description="Genealogy Sitter Historical Name & Linkage CLI")
     parser.add_argument("--expand-name", help="Surname to expand across phonetic/orthographic variants")
     parser.add_argument("--given-name", default="", help="Optional given name for diminutive/Rufname expansion")
-    parser.add_argument("--dialect", default="all", help="Dialect cluster filter (all, german_pa_dutch, italian, irish_scottish, slavic_polish)")
+    parser.add_argument("--dialect", default="all", help="Dialect cluster filter")
     parser.add_argument("--jurisdiction-lookup", help="Place string to check against historical formation dates")
     parser.add_argument("--year", type=int, help="Event year for --jurisdiction-lookup")
     parser.add_argument("--score-pair", help="JSON file containing {'person_a': {...}, 'person_b': {...}}")
-    parser.add_argument("--manifest-scan", help="Path to CSV/TSV/TXT passenger manifest or census sheet")
-    parser.add_argument("--target-surnames", help="Comma-separated target surnames for --manifest-scan")
-    parser.add_argument("--window", type=int, default=15, help="Neighbor line window (+/- N) for --manifest-scan")
-    parser.add_argument("--nara-search", help="Query string for National Archives Catalog API v2")
-    parser.add_argument("--loc-search", help="Query string for Library of Congress open JSON API")
-    parser.add_argument("--rate-limit-sec", type=float, default=1.0, help="Minimum delay between open API calls (>=1.0s)")
     parser.add_argument("--orthography-config", help="Optional custom surname_orthography.json path")
     parser.add_argument("--jurisdictions", help="Optional custom jurisdictions.json path")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     parser.add_argument("--out", help="Optional output file path")
     args = parser.parse_args(argv)
 
-    result: Any = None
     ortho_p = Path(args.orthography_config) if args.orthography_config else None
     jur_p = Path(args.jurisdictions) if args.jurisdictions else None
 
     if args.expand_name:
-        result = expand_name_variants(args.expand_name, args.given_name, args.dialect, ortho_p)
+        result: Any = expand_name_variants(args.expand_name, args.given_name, args.dialect, ortho_p)
     elif args.jurisdiction_lookup:
         if args.year is None:
             print("--year is required with --jurisdiction-lookup", file=sys.stderr)
@@ -393,21 +325,6 @@ def main(argv: list[str] | None = None) -> int:
     elif args.score_pair:
         pair_data = json.loads(Path(args.score_pair).read_text(encoding="utf-8"))
         result = score_record_pair(pair_data["person_a"], pair_data["person_b"], ortho_p)
-    elif args.manifest_scan:
-        if not args.target_surnames:
-            print("--target-surnames is required with --manifest-scan", file=sys.stderr)
-            return 2
-        result = scan_manifest_window(
-            Path(args.manifest_scan),
-            [s.strip() for s in args.target_surnames.split(",")],
-            window=args.window,
-        )
-    elif args.nara_search:
-        url = f"https://catalog.archives.gov/api/v2/records/search?q={urllib.parse.quote(args.nara_search)}&limit=10"
-        result = polite_json_get(url, args.rate_limit_sec)
-    elif args.loc_search:
-        url = f"https://www.loc.gov/search/?q={urllib.parse.quote(args.loc_search)}&fo=json&c=10"
-        result = polite_json_get(url, args.rate_limit_sec)
     else:
         parser.print_help()
         return 2

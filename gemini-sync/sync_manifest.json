@@ -1,105 +1,63 @@
 {
   "repository": "JimKrider/genealogy-sitter",
   "branch": "main",
-  "file_count": 14,
+  "file_count": 8,
   "files": [
     {
       "source_path": "GEMINI.md",
       "bundle_file": "01_GEMINI_CLI_CONTEXT.md",
       "category": "context",
-      "source_sha256": "b7147e87cf6070beeb9fc53e41ad2444009fefc2acf4a689dffb9f90db1896ab",
-      "bundle_sha256": "6dce6ca5c5f1519ef4c8b837816f500b93f7cb76ddeb34167a018d72fbc485c7"
+      "source_sha256": "814d5cad49d60240887fb9790ad5ca62f28037143f8c46b26f1e9af9bb458444",
+      "bundle_sha256": "8666cc61201b109e87d382549612194ee216c556132eacf8a00564aa2de3f255"
     },
     {
       "source_path": "docs/ARCHITECTURE.md",
       "bundle_file": "doc__ARCHITECTURE.md",
       "category": "doc",
-      "source_sha256": "e5e77dc089c547a6ff25f3c5eaa7f706788613c30933e47cf79875e7ec2c6b7e",
-      "bundle_sha256": "66fd156e34e79a97836ac37e57a3d8c37a36079b41c0256eeba311fc05dfef71"
+      "source_sha256": "0c7d28bc7ecab9b652b4d58cb43b5e710983085d476b93db2bf62b9683386a4b",
+      "bundle_sha256": "469d5489cdbfd4bb60646d956135149f7faf1ed740676eaca6781e83a32b456b"
     },
     {
-      "source_path": "agents/gps-inquisitor.md",
-      "bundle_file": "agent__gps-inquisitor.md",
+      "source_path": "agents/gps-auditor.md",
+      "bundle_file": "agent__gps-auditor.md",
       "category": "agent",
-      "source_sha256": "cd602470044885ac6ad06c034ffa35101c1ebe52ff40298ac4a7412562de063a",
-      "bundle_sha256": "76ef6e7c4b256bc023cc883b3216d0e9d79c3a8a26db4936ac4f115c81343c10"
+      "source_sha256": "f50c74960d006305c2866b497cc5bbee608d3237e2e4f8555e04b5d40e8dc4cf",
+      "bundle_sha256": "f36d822ca777b62a81c1e455874e48dfff3d87114721624260931a3857c883d4"
     },
     {
-      "source_path": "agents/gps-privacy-sync.md",
-      "bundle_file": "agent__gps-privacy-sync.md",
+      "source_path": "agents/gps-privacy.md",
+      "bundle_file": "agent__gps-privacy.md",
       "category": "agent",
-      "source_sha256": "f4fd0ae1d6d6277118b78fa62cf5edfc7721957950a20aa1fe777f27941600a8",
-      "bundle_sha256": "d141aa1e35e46e5ed6fa56904f95e06ba5082163932141e670dd66e122295f1a"
-    },
-    {
-      "source_path": "agents/gps-reconciler.md",
-      "bundle_file": "agent__gps-reconciler.md",
-      "category": "agent",
-      "source_sha256": "1f34d526cac08ac68ca062cb5b1e79a058087e00515dd3351d9e318190476189",
-      "bundle_sha256": "9740875db5eaddc2cb50b2de413e8714b51c8802ea20abc3a7fe0bbee70f963e"
+      "source_sha256": "51049740f18a68d600822d5451136b0fd7528877419fd8dfabbe707554a4a942",
+      "bundle_sha256": "95abecac748ec96a2e85ad3608573654bf008a510f657d56ee341d7c8762de8d"
     },
     {
       "source_path": "skills/gps-audit/SKILL.md",
       "bundle_file": "skill__gps-audit.md",
       "category": "skill",
-      "source_sha256": "21b11e9f30ffd34093e03b6c0c8f027dd938f2d6b021ea63bca5542ea9bbb90a",
-      "bundle_sha256": "79f2df4ee2633d2dc902461d2df425e30966eb1ad03ace22543bc7cb48fdb75c"
-    },
-    {
-      "source_path": "skills/gps-gedcom/SKILL.md",
-      "bundle_file": "skill__gps-gedcom.md",
-      "category": "skill",
-      "source_sha256": "1ea37332bc9b8033ef761834f9f72e5d1e678dcd8a6857edd6a4cb983d35cb06",
-      "bundle_sha256": "1bed79004d711e12f538f9c3d99c74abbdedd18ef16becf21ce9baa479c2ea69"
-    },
-    {
-      "source_path": "skills/gps-publish/SKILL.md",
-      "bundle_file": "skill__gps-publish.md",
-      "category": "skill",
-      "source_sha256": "aba955ffd8c803ed79dc586ef09c9fa0b153389a4c6cc87cf7c6e9f70f959d4c",
-      "bundle_sha256": "0cc092ddc91677b4abf5449b998d063135952929f6c144fb0d0d96d42e745810"
+      "source_sha256": "8501bb50746f78175af2bbd0acb1d697eca4b11063dd2fc9f6393c4497965ca5",
+      "bundle_sha256": "58475d16b565f41e6e5b8903695f4853fdb4c4eee0908fa74b0b395faa94bddf"
     },
     {
       "source_path": "skills/gps-redact/SKILL.md",
       "bundle_file": "skill__gps-redact.md",
       "category": "skill",
-      "source_sha256": "18fdee311b5402383938469e46d2d10d0833824670b97f23dd5a7601eb8d9df1",
-      "bundle_sha256": "3600379fc490a07818280e613764224346d0474b520de5c83afa592d11fffbb1"
+      "source_sha256": "6a4c87f43068b73bceaa2152175be473c3dbeb12588e843b40506f66eddbb50f",
+      "bundle_sha256": "a56fd2f4213eddb4f10b7644a46ea5050ad908d94d9143a89cba89a6b55783a9"
     },
     {
       "source_path": "skills/gps-search/SKILL.md",
       "bundle_file": "skill__gps-search.md",
       "category": "skill",
-      "source_sha256": "efc8be3bbbb4eecd83d592f74339a851151aab3687d955bcad140ae85780f674",
-      "bundle_sha256": "fa9cf5ca61f908767b1ccd0a981e575e937b7397fc4698df917564e3bf524daf"
+      "source_sha256": "41f522f7d833af1f7eabf94142b8829a35125791b8db4f2e5158fa7679ffba94",
+      "bundle_sha256": "3118769a5b2c80ecd5b344127d9480d18a1523fba5d2f03b1fee9fd5fce1da30"
     },
     {
-      "source_path": "skills/gps-sync/SKILL.md",
-      "bundle_file": "skill__gps-sync.md",
-      "category": "skill",
-      "source_sha256": "a04de702c5fe5e2b04061b8bd4b8bfebed4801fe15ae505bb9da839e3c4b8944",
-      "bundle_sha256": "d6b1abed46e1279b40f4482bbc308f80399c918fb8537ca3fbabc0d510107775"
-    },
-    {
-      "source_path": "resources/standards/archival-publishing-and-cas.md",
-      "bundle_file": "standard__archival-publishing-and-cas.md",
+      "source_path": "resources/standards/gps-standard.md",
+      "bundle_file": "standard__gps-standard.md",
       "category": "standard",
-      "source_sha256": "00b1dbf98b7a808ffc49537c4fb231508b56d5a7f4d2c5fa4567fea86e6efb3b",
-      "bundle_sha256": "314ca9ecbefc23eaa177f2d34aaa2e893fc6b2366c33704c52595afbd6474efd"
-    },
-    {
-      "source_path": "resources/standards/gps-evidentiary-standard.md",
-      "bundle_file": "standard__gps-evidentiary-standard.md",
-      "category": "standard",
-      "source_sha256": "5cec7dc82617ce92f118ebb2a336edbb4f43088afc49825dde327f974b41d391",
-      "bundle_sha256": "5ff37d03ee97b5ae9e9e4831574c08cd07e71d41f156616d10f867e8d7b5ef24"
-    },
-    {
-      "source_path": "resources/standards/living-privacy-and-redaction.md",
-      "bundle_file": "standard__living-privacy-and-redaction.md",
-      "category": "standard",
-      "source_sha256": "58f96a152fa6b3be4745a84bf66738fe094885a5ff177624beb45568a5d30e20",
-      "bundle_sha256": "304ce9321f658e8b37b51eef919fed0acca554001537cf036ef36722e9c9cca9"
+      "source_sha256": "280589d8308f60e6ceee89c9b7d87ad06540231ac4c5726803684c6716a98e68",
+      "bundle_sha256": "5acdabf8fa14c645371fca6e2258064c3d01127d6016fd7bf0bf5d5b3f869ba6"
     }
   ]
 }

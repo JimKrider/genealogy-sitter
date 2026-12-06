@@ -141,6 +141,8 @@ def sync_cloud_skills(repo_root: Path) -> list[str]:
 def build_bundle(repo_root: Path, repo: str, branch: str, bundle_dir_name: str) -> dict[str, Any]:
     synced_skills = sync_cloud_skills(repo_root)
     bundle_dir = repo_root / bundle_dir_name
+    if bundle_dir.is_dir():
+        shutil.rmtree(bundle_dir)
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
     sources = collect_sources(repo_root)

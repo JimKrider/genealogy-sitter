@@ -1,6 +1,0 @@
-description = "Run archival monograph, Google Docs image-batching, and PDF codec pre-flight checks before publishing."
-prompt = """
-Load `skills/gps-publish/SKILL.md` and verify <=4-image upload batches, PDF codec health via `scripts/gps_gate.py --check-pdfs`, and public PII redaction.
-
-Target: {{args}}
-"""

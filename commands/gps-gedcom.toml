@@ -1,6 +1,0 @@
-description = "Convert between JSON lineage graphs and strict UTF-8 GEDCOM 5.5.1, or validate GEDCOM syntax and line lengths."
-prompt = """
-Load `skills/gps-gedcom/SKILL.md` and execute the requested conversion or validation using `scripts/gps_gedcom.py`.
-
-Request: {{args}}
-"""

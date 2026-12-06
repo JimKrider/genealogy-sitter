@@ -1,35 +1,26 @@
 ---
 name: gps-audit
-description: "Run deterministic and blind-agent Genealogical Proof Standard (GPS) audits on GEDCOM (.ged) or JSON lineage graphs to catch biological impossibilities, Ahnentafel breaks, historical anachronisms, and unsupported claims."
+description: "Run deterministic and read-only Genealogical Proof Standard (GPS) audits on GEDCOM (.ged) or JSON lineage graphs."
 ---
 
 # `/gps-audit` — Genealogical Proof Standard Audit
 
-Use this skill whenever auditing a family tree, verifying new research before merging, or reconciling archival sources.
+Use this skill to audit a GEDCOM 5.5.1 or JSON family tree before merging research or sharing results.
 
-## Step 1: Run the Deterministic Key 1 Gate
-
-Run `scripts/gps_gate.py` against the target GEDCOM or JSON lineage graph:
+## 1. Run the Deterministic Gate
 
 ```bash
 python3 scripts/gps_gate.py --input <workspace-tree.ged-or-json> --strict --json
 ```
 
-When auditing an archival document vault as well, add `--sources-dir` and `--check-pdfs`:
+This checks five suites defined in [gps-standard.md](../../../resources/standards/gps-standard.md):
 
-```bash
-python3 scripts/gps_gate.py --input <workspace-tree.json> --sources-dir <vault-dir> --check-pdfs --strict --json
-```
+- **A — Kinship & Ahnentafel**: `K#None` literals, `father = 2 * K`, `mother = 2 * K + 1`, sex parity, `HUSB`/`WIFE` role inversions, `> 2` biological parents, ancestor cycles, and collateral `is_direct_ancestor` leaks.
+- **B — Biological Physics**: Death before birth, maternal age `< 14` or `> 50`, paternal age `< 14` or `> 80`, posthumous births or marriages, non-twin siblings `< 240` days apart, lifespans `> 110` years, and copy-pasted lifespans.
+- **C — Historical Jurisdictions**: Event places predating legal formation in [jurisdictions.json](../../../resources/jurisdictions.json).
+- **D — Evidence & Prose**: `High` confidence on crowd-sourced trees (`WikiTree`, `FamilySearch`, `Ancestry`) and prose-vs-field year contradictions.
+- **E — Living Privacy**: Add `--public-mode` when auditing public exports.
 
-## Step 2: Review Six Deterministic Suites
+## 2. Optional Deep Review
 
-- **Suite A (Kinship & Ahnentafel)**: `K#None` literals, `father = 2 * K`, `mother = 2 * K + 1`, sex parity, `HUSB`/`WIFE` role inversions, `> 2` biological parents, ancestor cycles, and collateral `is_direct_ancestor` leaks.
-- **Suite B (Biological Physics)**: Death before birth, maternal age `< 14` or `> 50`, paternal age `< 14` or `> 80`, posthumous births (`> 280` days after father's death or after mother's death), posthumous marriages, non-twin siblings `< 240` days apart, lifespans `> 110` years, and copy-pasted lifespans.
-- **Suite C (Historical Jurisdictions)**: Places or civil vital claims predating legal county, state, or national formation in [jurisdictions.json](../../../resources/jurisdictions.json).
-- **Suite D (Evidence & Codecs)**: `High` confidence on crowd-sourced trees (`WikiTree`, `FamilySearch`, `Ancestry`), prose-vs-field year contradictions, missing cited files, and black-page `JPXDecode`/`JBIG2Decode` PDFs.
-- **Suite E (Living Privacy)**: Optional `--check-living-pii` and `--public-mode` sweep.
-- **Suite F (Surface Parity)**: Optional `--gedcom-compare` and `--html-dashboard` count parity.
-
-## Step 3: Dispatch Blind Specialist Subagents (Optional Deep Audit)
-
-For contested branches or full-tree campaigns, invoke `gps-inquisitor` and `gps-reconciler` in parallel, citing only [gps-evidentiary-standard.md](../../../resources/standards/gps-evidentiary-standard.md) and the Key 1 JSON findings.
+For contested branches, invoke `gps-auditor` in read-only mode with the Key 1 JSON findings.

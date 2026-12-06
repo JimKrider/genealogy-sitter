@@ -1,6 +1,0 @@
-description = "Manage atomic compare-and-swap (CAS) locks and verify cross-surface parity across JSON, GEDCOM, and HTML dashboards."
-prompt = """
-Load `skills/gps-sync/SKILL.md` and use `scripts/gps_cas_sync.py` and `scripts/gps_gate.py` to enforce CAS locking and derivative parity.
-
-Request: {{args}}
-"""

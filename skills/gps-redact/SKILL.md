@@ -1,28 +1,27 @@
 ---
 name: gps-redact
-description: "Enforce deep living-person privacy redaction across JSON lineage graphs, secondary family/couple containers, notes, GEDCOM exports, SSNs, and camera EXIF filenames before public publishing."
+description: "Export living-redacted GEDCOM 5.5.1 files, validate GEDCOM syntax, and verify zero living-person PII, SSNs, or EXIF filenames in public trees."
 ---
 
-# `/gps-redact` — Deep Living-Person Privacy & EXIF Quarantine
+# `/gps-redact` — Living-Person Privacy & GEDCOM 5.5.1
 
-Use this skill before publishing any tree, dashboard, GEDCOM, or monograph to GitHub Pages, Google Drive public folders, or external collaborators. Follow [living-privacy-and-redaction.md](../../resources/standards/living-privacy-and-redaction.md).
+Use this skill before publishing any tree, dashboard, or GEDCOM export. Follow [gps-standard.md](../../resources/standards/gps-standard.md).
 
-## 1. Generate a Living-Redacted GEDCOM 5.5.1 Export
+## 1. Export a Living-Redacted GEDCOM 5.5.1
 
-Scrub all living individuals (`is_living=true`, `"Living ..."`, or missing death date with birth year within `110` years) to `Living <Surname>` and strip their `BIRT`, `NOTE`, `OBJE`, and living-partner `MARR` events:
+Scrub living individuals (`is_living=true`, `"Living ..."`, or missing death date within `110` years) to `Living <Surname>` and strip their `BIRT`, `NOTE`, `OBJE`, and living-partner `MARR` events:
 
 ```bash
 python3 scripts/gps_gedcom.py --json-to-ged --input <canonical_graph.json> --output <public_tree.ged> --redact-living
+python3 scripts/gps_gedcom.py --validate --input <public_tree.ged> --strict --json
 ```
 
-## 2. Verify Zero Secondary-Surface PII Leaks
+## 2. Sweep Public JSON & GEDCOM Exports
 
-Run `scripts/gps_gate.py` in `--public-mode` to sweep every nested JSON key (`nodes`, `families`, `couple_containers`, `notes`, `transcriptions`, `sources`, `gedcomx`) for leaked living birth dates, unmasked living names, SSN patterns, and raw smartphone/camera EXIF filenames (`IMG_XXXX`, `.HEIC`, `.AAE`):
+Verify zero leaked living names, birth dates, SSNs, or camera EXIF filenames (`IMG_XXXX`, `.HEIC`, `.AAE`) across primary and nested surfaces:
 
 ```bash
-python3 scripts/gps_gate.py --input <public_bundle_graph.json> --public-mode --check-living-pii --strict --json
+python3 scripts/gps_gate.py --input <public_bundle_graph.json> --public-mode --strict --json
 ```
 
-## 3. Dual-Denominator Check
-
-Confirm that public dashboards and monographs state the redacted public denominator separately from internal unredacted counts. For fast automated review, invoke `gps-privacy-sync`.
+For fast automated review, invoke `gps-privacy`.

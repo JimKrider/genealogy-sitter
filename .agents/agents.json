@@ -5,13 +5,10 @@
     }
   ],
   "modelTiers": {
-    "gps-inquisitor": {
+    "gps-auditor": {
       "tier": "reasoning"
     },
-    "gps-reconciler": {
-      "tier": "reasoning"
-    },
-    "gps-privacy-sync": {
+    "gps-privacy": {
       "tier": "fast"
     }
   }

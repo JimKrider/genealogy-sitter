@@ -1,6 +1,6 @@
 {
   "name": "genealogy-sitter",
-  "version": "0.1.0",
-  "description": "Deterministic Genealogical Proof Standard (GPS) auditor, living-person privacy scrubber, phonetic/Bayesian record linker, GEDCOM 5.5.1 engine, and multi-surface sync guard.",
+  "version": "0.1.1",
+  "description": "Proof-first family tree verification, living-person privacy redaction, GEDCOM 5.5.1 validation, and historical name/county helpers.",
   "contextFileName": "GEMINI.md"
 }

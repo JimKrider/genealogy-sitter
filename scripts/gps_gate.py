@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Genealogy Sitter Key 1 Deterministic GPS, Privacy & Parity Gate.
+"""Genealogy Sitter Deterministic GPS & Living-Privacy Gate.
 
 Zero-dependency Python 3.9+ CLI (stdlib only) auditing GEDCOM (.ged) and JSON
-lineage graphs across six deterministic verification suites:
+lineage graphs across five verification suites:
   A. Kinship, XREF, and Ahnentafel (2K / 2K+1) Integrity
   B. Biological and Chronological Physics
   C. Historical Jurisdiction Anachronisms
-  D. GPS Confidence Ceilings, Prose-vs-Field Contradictions, Vault & PDF Codecs
-  E. Deep Living-Person PII, SSN, and Camera EXIF Quarantine
-  F. Cross-Surface Parity (JSON <-> GEDCOM <-> HTML Dashboard KPIs)
+  D. GPS Confidence Ceilings and Prose-vs-Field Contradictions
+  E. Deep Living-Person PII, SSN, and Camera EXIF Quarantine (--public-mode)
 """
 
 from __future__ import annotations
@@ -43,7 +42,10 @@ PRIMARY_CORROBORATION_PATTERNS = re.compile(
     r"\b(census|certificate|parish|baptism|christening|probate|will|deed|land\s+grant|obituary|headstone|gravestone|passenger|manifest|naturalization|draft|pension|bible|social\s+security|ssdi|nara|church\s+register)\b",
     re.IGNORECASE,
 )
-EXIF_FILENAME_RE = re.compile(r"\b(?:IMG|DSC|DCIM|PXL|MVIMG)[_-]?\d{3,6}(?:\.[A-Za-z0-9]{2,5})?|\.(?:HEIC|AAE|XMP)\b", re.IGNORECASE)
+EXIF_FILENAME_RE = re.compile(
+    r"\b(?:IMG|DSC|DCIM|PXL|MVIMG)[_-]?\d{3,6}(?:\.[A-Za-z0-9]{2,5})?|\.(?:HEIC|AAE|XMP)\b",
+    re.IGNORECASE,
+)
 SSN_RE = re.compile(r"(?<![A-Za-z0-9-])\b\d{3}-\d{2}-\d{4}\b(?![A-Za-z0-9-])")
 PROSE_BIRTH_RE = re.compile(r"\b(?:born|b\.|geb\.?)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b", re.IGNORECASE)
 PROSE_DEATH_RE = re.compile(r"\b(?:died|d\.|gest\.?|buried)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b", re.IGNORECASE)
@@ -119,9 +121,8 @@ def load_jurisdictions(path: Path | None) -> list[dict[str, Any]]:
     if not target.is_file():
         return []
     data = json.loads(target.read_text(encoding="utf-8"))
-    rules = data.get("jurisdictions", [])
     compiled: list[dict[str, Any]] = []
-    for item in rules:
+    for item in data.get("jurisdictions", []):
         pats = [re.compile(p, re.IGNORECASE) for p in item.get("patterns", [])]
         compiled.append({**item, "_compiled": pats})
     return compiled
@@ -160,10 +161,8 @@ def normalize_input_dataset(
                 "sources": src_texts,
                 "ahnentafel": ind.get("ahnentafel"),
                 "objects": ind.get("objects", []),
-                "line_errors": parsed["line_errors"],
             }
-        families = list(parsed["families"].values())
-        return people, families, {"gedcom_text": text, "sources": parsed["sources"]}
+        return people, list(parsed["families"].values()), {"gedcom_text": text, "sources": parsed["sources"]}
 
     assert graph_path is not None
     raw = json.loads(graph_path.read_text(encoding="utf-8"))
@@ -185,35 +184,12 @@ def _flatten_strings(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
     return out
 
 
-def check_pdf_codecs(sources_dir: Path) -> list[dict[str, str]]:
-    """Scan PDF files in pure Python stdlib for JPXDecode or JBIG2Decode stream filters."""
-    flagged: list[dict[str, str]] = []
-    for pdf in sorted(sources_dir.rglob("*.pdf")):
-        try:
-            raw = pdf.read_bytes()
-        except OSError:
-            continue
-        codecs: list[str] = []
-        if b"/JPXDecode" in raw:
-            codecs.append("JPXDecode")
-        if b"/JBIG2Decode" in raw:
-            codecs.append("JBIG2Decode")
-        if codecs:
-            flagged.append({"path": pdf.as_posix(), "codecs": ", ".join(codecs)})
-    return flagged
-
-
 def run_audit(
     *,
     gedcom_path: Path | None = None,
     graph_path: Path | None = None,
     jurisdictions_path: Path | None = None,
-    sources_dir: Path | None = None,
-    check_pdfs: bool = False,
-    check_living_pii: bool = False,
     public_mode: bool = False,
-    html_dashboard: Path | None = None,
-    gedcom_compare: Path | None = None,
 ) -> dict[str, Any]:
     people, families, raw_payload = normalize_input_dataset(gedcom_path=gedcom_path, graph_path=graph_path)
     findings: list[dict[str, Any]] = []
@@ -224,7 +200,6 @@ def run_audit(
         for err in gval["errors"]:
             add_finding(findings, "BLOCKER", "GEDCOM_SYNTAX", "A_KINSHIP", gedcom_path.name, err)
 
-    # Build parent/child maps
     parents_of: dict[str, set[str]] = {pid: set() for pid in people}
     father_of: dict[str, str] = {}
     mother_of: dict[str, str] = {}
@@ -236,7 +211,6 @@ def run_audit(
         wife = fam.get("wife")
         children = [c for c in (fam.get("children") or []) if c in people]
 
-        # Suite A: Sex-role parity on HUSB/WIFE
         is_same_sex = bool(fam.get("same_sex"))
         if husb and husb in people and not is_same_sex:
             if str(people[husb].get("sex", "")).upper() == "F":
@@ -247,7 +221,6 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "SEX_ROLE_MISMATCH", "A_KINSHIP", f"{fid}/{wife}",
                             f"Family {fid} assigns male individual {wife} ({people[wife].get('name')}) as WIFE")
 
-        # Suite B: Marriage chronology
         m_date, m_year = parse_exact_date(fam.get("marriage_date"))
         for sp_role, sp_id in (("HUSB", husb), ("WIFE", wife)):
             if not sp_id or sp_id not in people:
@@ -265,7 +238,6 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "UNDERAGE_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
                             f"Spouse {sp_id} ({sp.get('name')}) married at age {m_year - sb_year} (< 13)")
 
-        # Suite C: Marriage jurisdiction anachronism
         m_place = str(fam.get("marriage_place") or "")
         if m_year and m_place:
             for jur in jurisdictions:
@@ -289,7 +261,6 @@ def run_audit(
                     mother_of.setdefault(cid, wife)
                 children_of_couple.setdefault(couple_key, []).append(cid)
 
-    # Suite A: >2 bio parents & ancestor cycle detection
     for pid, pset in parents_of.items():
         if len(pset) > 2:
             add_finding(findings, "BLOCKER", "MULTIPLE_BIO_PARENTS", "A_KINSHIP", pid,
@@ -312,7 +283,6 @@ def run_audit(
             add_finding(findings, "BLOCKER", "ANCESTOR_CYCLE", "A_KINSHIP", pid,
                         f"Ancestor graph contains a cycle involving {pid} ({people[pid].get('name')})")
 
-    # Suite A: Ahnentafel 2K / 2K+1 integrity & collateral direct-ancestor leak
     k_by_pid: dict[str, list[int]] = {}
     for pid, p in people.items():
         k_nums, has_none = parse_k_numbers(p.get("ahnentafel") or p.get("k_number") or p.get("k_numbers"))
@@ -346,14 +316,11 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "AHNENTAFEL_MATH", "A_KINSHIP", pid,
                             f"Mother {mid} of K#{k} ({people[pid].get('name')}) has {k_by_pid[mid]} instead of expected K#{2 * k + 1}")
 
-    # Suite B (Person-level + Parent-Child), Suite C (Birth/Death Jurisdictions), Suite D (GPS Confidence + Prose)
     exact_dob_dod_index: dict[tuple[str, str], list[str]] = {}
     for pid, p in people.items():
         name = str(p.get("name") or pid)
-        b_raw = p.get("birth_date") or p.get("birth") or ""
-        d_raw = p.get("death_date") or p.get("death") or ""
-        b_date, b_year = parse_exact_date(b_raw)
-        d_date, d_year = parse_exact_date(d_raw)
+        b_date, b_year = parse_exact_date(p.get("birth_date") or p.get("birth"))
+        d_date, d_year = parse_exact_date(p.get("death_date") or p.get("death"))
 
         if b_date and d_date and d_date < b_date:
             add_finding(findings, "BLOCKER", "DEATH_BEFORE_BIRTH", "B_BIOLOGY", pid,
@@ -368,12 +335,11 @@ def run_audit(
         if b_date and d_date:
             exact_dob_dod_index.setdefault((b_date.isoformat(), d_date.isoformat()), []).append(pid)
 
-        # Parent biological bounds
         for role_label, parent_id in (("Mother", mother_of.get(pid)), ("Father", father_of.get(pid))):
             if not parent_id or parent_id not in people:
                 continue
             par = people[parent_id]
-            pb_date, pb_year = parse_exact_date(par.get("birth_date") or par.get("birth"))
+            _, pb_year = parse_exact_date(par.get("birth_date") or par.get("birth"))
             pd_date, pd_year = parse_exact_date(par.get("death_date") or par.get("death"))
             if b_year and pb_year:
                 age = b_year - pb_year
@@ -403,7 +369,6 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "POSTHUMOUS_BIRTH", "B_BIOLOGY", pid,
                             f"{name} born {b_year} after {role_label.lower()} {par.get('name')} died in {pd_year}")
 
-        # Suite C: Birth & death historical jurisdictions
         for ev_label, ev_year, ev_place in (
             ("Birth", b_year, str(p.get("birth_place") or "")),
             ("Death", d_year, str(p.get("death_place") or "")),
@@ -414,7 +379,6 @@ def run_audit(
                         add_finding(findings, "MAJOR", "JURISDICTION_ANACHRONISM", "C_GEOGRAPHY", pid,
                                     f"{ev_label} place '{ev_place}' in {ev_year} for {name} predates {jur['label']} formation ({jur['formed_year']}); use {jur['parent_jurisdiction']}")
 
-        # Suite D: Confidence ceiling & prose-vs-field contradictions
         conf = str(p.get("confidence") or "").strip().lower()
         status_str = str(p.get("status") or "").strip().lower()
         sources_blob = " | ".join(str(s) for s in (p.get("sources") or []))
@@ -439,14 +403,12 @@ def run_audit(
                     add_finding(findings, "MAJOR", "PROSE_FIELD_CONTRADICTION", "D_EVIDENCE", pid,
                                 f"{name} structured death year {d_year} contradicts biographical note 'died {prose_dy}'")
 
-    # Copy-paste exact DOB+DOD across non-twin adults
     for (dob_s, dod_s), pids in exact_dob_dod_index.items():
         if len(pids) > 1:
             add_finding(findings, "MAJOR", "DUPLICATE_LIFESPAN_COPYPASTE", "B_BIOLOGY", ",".join(pids),
                         f"Multiple individuals share identical exact birth ({dob_s}) and death ({dod_s}) dates: {pids}")
 
-    # Sibling spacing 1..240 days
-    for couple_key, cids in children_of_couple.items():
+    for _, cids in children_of_couple.items():
         if len(cids) < 2:
             continue
         dated_children: list[tuple[dt.date, str]] = []
@@ -463,35 +425,21 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "IMPOSSIBLE_SIBLING_SPACING", "B_BIOLOGY", f"{id1},{id2}",
                             f"Full siblings {people[id1].get('name')} ({d1}) and {people[id2].get('name')} ({d2}) are {gap} days apart (< 240 days)")
 
-    # Suite D: Vault file existence & PDF codecs
-    if sources_dir is not None and sources_dir.is_dir():
-        for pid, p in people.items():
-            for ref in p.get("source_files") or []:
-                ref_path = sources_dir / str(ref)
-                if not ref_path.exists():
-                    add_finding(findings, "BLOCKER", "PHANTOM_CITATION_FILE", "D_EVIDENCE", pid,
-                                f"{p.get('name')} cites missing archival file: {ref}")
-        if check_pdfs:
-            for item in check_pdf_codecs(sources_dir):
-                add_finding(findings, "MAJOR", "BLACK_PAGE_PDF_CODEC", "D_EVIDENCE", item["path"],
-                            f"PDF uses viewer-incompatible codec(s) {item['codecs']}; re-encode to DCTDecode or FlateDecode")
-
-    # Suite E: Deep Living-Person PII, SSN & Camera EXIF Scrubber
-    if check_living_pii or public_mode:
+    if public_mode:
         living_people = {pid: p for pid, p in people.items() if gps_gedcom.is_person_living(p)}
         flat_strings = _flatten_strings(raw_payload)
         for pid, lp in living_people.items():
             lname = str(lp.get("name") or "").strip()
             lbirth = str(lp.get("birth_date") or lp.get("birth") or "").strip()
-            if public_mode and lname and not lname.lower().startswith("living "):
+            if lname and not lname.lower().startswith("living "):
                 add_finding(findings, "BLOCKER", "LIVING_NAME_UNREDACTED", "E_PRIVACY", pid,
                             f"Living person {pid} retains unmasked name '{lname}' in public-mode export")
-            if public_mode and lbirth:
+            if lbirth:
                 add_finding(findings, "BLOCKER", "LIVING_DOB_UNREDACTED", "E_PRIVACY", pid,
                             f"Living person {pid} retains birth date '{lbirth}' in public-mode export")
                 for path_key, text_val in flat_strings:
                     if lbirth in text_val and (not lname or lname.lower() in text_val.lower() or "famil" in path_key.lower() or "couple" in path_key.lower()):
-                        if path_key != f"nodes" and not path_key.endswith(".birth_date"):
+                        if path_key != "nodes" and not path_key.endswith(".birth_date"):
                             add_finding(findings, "BLOCKER", "LIVING_SECONDARY_SURFACE_LEAK", "E_PRIVACY", path_key,
                                         f"Living birth date '{lbirth}' leaked in secondary surface '{path_key}'")
 
@@ -499,23 +447,9 @@ def run_audit(
             if SSN_RE.search(text_val):
                 add_finding(findings, "BLOCKER", "SSN_PATTERN_LEAK", "E_PRIVACY", path_key,
                             f"Potential SSN pattern detected in '{path_key}'")
-            if public_mode and EXIF_FILENAME_RE.search(text_val):
+            if EXIF_FILENAME_RE.search(text_val):
                 add_finding(findings, "MAJOR", "RAW_CAMERA_EXIF_FILENAME", "E_PRIVACY", path_key,
                             f"Raw camera/EXIF filename detected in public payload at '{path_key}'")
-
-    # Suite F: Cross-surface parity
-    if gedcom_compare is not None and gedcom_compare.is_file():
-        g_parsed = gps_gedcom.parse_gedcom(gedcom_compare.read_text(encoding="utf-8", errors="replace"))
-        if len(g_parsed["individuals"]) != len(people):
-            add_finding(findings, "BLOCKER", "GEDCOM_COUNT_DRIFT", "F_PARITY", gedcom_compare.name,
-                        f"Individual count mismatch: canonical={len(people)} vs GEDCOM={len(g_parsed['individuals'])}")
-
-    if html_dashboard is not None and html_dashboard.is_file():
-        html_txt = html_dashboard.read_text(encoding="utf-8", errors="replace")
-        m_nodes = re.search(r'id=["\']kpi-total-people["\'][^>]*>\s*(\d+)\s*<', html_txt)
-        if m_nodes and int(m_nodes.group(1)) != len(people):
-            add_finding(findings, "BLOCKER", "HTML_KPI_DRIFT", "F_PARITY", html_dashboard.name,
-                        f"HTML KPI kpi-total-people={m_nodes.group(1)} disagrees with canonical count={len(people)}")
 
     blockers = sum(1 for f in findings if f["severity"] == "BLOCKER")
     majors = sum(1 for f in findings if f["severity"] == "MAJOR")
@@ -537,17 +471,12 @@ def run_audit(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Genealogy Sitter Key 1 Deterministic Audit Gate")
+    parser = argparse.ArgumentParser(description="Genealogy Sitter Deterministic GPS Audit Gate")
     parser.add_argument("--input", help="Auto-detect .ged or .json input path")
     parser.add_argument("--gedcom", help="Path to GEDCOM (.ged) file")
     parser.add_argument("--graph", help="Path to JSON lineage graph")
     parser.add_argument("--jurisdictions", help="Optional custom jurisdictions JSON rulebook")
-    parser.add_argument("--sources-dir", help="Optional archival source folder for vault/PDF checks")
-    parser.add_argument("--check-pdfs", action="store_true", help="Scan PDFs for JPXDecode/JBIG2Decode codecs")
-    parser.add_argument("--check-living-pii", action="store_true", help="Check SSN/PII hygiene")
     parser.add_argument("--public-mode", action="store_true", help="Enforce strict public living-person redaction")
-    parser.add_argument("--html-dashboard", help="Optional HTML dashboard path for KPI count parity")
-    parser.add_argument("--gedcom-compare", help="Optional GEDCOM path for cross-surface count parity")
     parser.add_argument("--strict", action="store_true", help="Fail on MAJOR findings as well as BLOCKERs")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
     parser.add_argument("--out-report", help="Optional path to write JSON report")
@@ -576,12 +505,7 @@ def main(argv: list[str] | None = None) -> int:
         gedcom_path=gedcom_path,
         graph_path=graph_path,
         jurisdictions_path=Path(args.jurisdictions) if args.jurisdictions else None,
-        sources_dir=Path(args.sources_dir) if args.sources_dir else None,
-        check_pdfs=args.check_pdfs,
-        check_living_pii=args.check_living_pii,
         public_mode=args.public_mode,
-        html_dashboard=Path(args.html_dashboard) if args.html_dashboard else None,
-        gedcom_compare=Path(args.gedcom_compare) if args.gedcom_compare else None,
     )
 
     strict_ok = res["ok"] and (not args.strict or res["summary"]["majors"] == 0)

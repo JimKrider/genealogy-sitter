@@ -1,7 +1,6 @@
-description = "Scrub living-person PII, SSNs, and camera EXIF filenames across primary and secondary surfaces before public export."
+description = "Export living-redacted GEDCOM 5.5.1 files and verify zero living-person PII, SSNs, or camera EXIF filenames."
 prompt = """
-Load `skills/gps-redact/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --public-mode --check-living-pii --strict --json`.
-Ensure zero living names, birth dates, SSNs, or raw camera filenames appear in public outputs.
+Load `skills/gps-redact/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --public-mode --strict --json` (or `scripts/gps_gedcom.py --json-to-ged --redact-living` for GEDCOM export).
 
 Target: {{args}}
 """
