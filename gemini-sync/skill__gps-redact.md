@@ -1,6 +1,6 @@
 <!-- genealogy-sitter:gemini-sync -->
 > **Canonical Source:** [skills/gps-redact/SKILL.md](https://github.com/JimKrider/genealogy-sitter/blob/main/skills/gps-redact/SKILL.md)  
-> **Source SHA-256:** `6a4c87f43068b73bceaa2152175be473c3dbeb12588e843b40506f66eddbb50f`
+> **Source SHA-256:** `41d0034f0ef1b4f741742659ea96e74ed17323b3a61da287c07daefb2a128d99`
 
 ---
 name: gps-redact
@@ -13,19 +13,19 @@ Use this skill before publishing any tree, dashboard, or GEDCOM export. Follow [
 
 ## 1. Export a Living-Redacted GEDCOM 5.5.1
 
-Scrub living individuals (`is_living=true`, `"Living ..."`, or missing death date within `110` years) to `Living <Surname>` and strip their `BIRT`, `NOTE`, `OBJE`, and living-partner `MARR` events:
+Scrub living individuals (`is_living=true`, `"Living ..."`, or missing death/burial date with birth year within `110` years) to `Living <Surname>` and strip their `BIRT`, `NOTE`, and living-partner `MARR` events:
 
 ```bash
-python3 scripts/gps_gedcom.py --json-to-ged --input <canonical_graph.json> --output <public_tree.ged> --redact-living
-python3 scripts/gps_gedcom.py --validate --input <public_tree.ged> --strict --json
+python3 scripts/gps_gedcom.py --json-to-ged --input <tree.json> --output <public.ged> --redact-living
+python3 scripts/gps_gedcom.py --validate --input <public.ged> --strict --json
 ```
 
 ## 2. Sweep Public JSON & GEDCOM Exports
 
-Verify zero leaked living names, birth dates, SSNs, or camera EXIF filenames (`IMG_XXXX`, `.HEIC`, `.AAE`) across primary and nested surfaces:
+Verify zero leaked living names, birth dates, SSNs, or camera EXIF filenames (`IMG_XXXX`, `DSC_XXXX`, `.HEIC`, `.AAE`) across primary and nested surfaces:
 
 ```bash
-python3 scripts/gps_gate.py --input <public_bundle_graph.json> --public-mode --strict --json
+python3 scripts/gps_gate.py --input <tree.json> --public-mode --strict --json
 ```
 
 For fast automated review, invoke `gps-privacy`.

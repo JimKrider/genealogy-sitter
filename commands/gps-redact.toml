@@ -1,6 +1,6 @@
 description = "Export living-redacted GEDCOM 5.5.1 files and verify zero living-person PII, SSNs, or camera EXIF filenames."
 prompt = """
-Load `skills/gps-redact/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --public-mode --strict --json` (or `scripts/gps_gedcom.py --json-to-ged --redact-living` for GEDCOM export).
+Load `skills/gps-redact/SKILL.md` and run `python3 scripts/gps_gate.py --input <target> --public-mode --strict --json` (or `python3 scripts/gps_gedcom.py --json-to-ged --input <target> --output <public.ged> --redact-living` for GEDCOM export).
 
 Target: {{args}}
 """

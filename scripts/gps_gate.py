@@ -35,11 +35,11 @@ MONTH_NUM = {
 }
 
 CROWD_TREE_PATTERNS = re.compile(
-    r"\b(wikitree|ancestry\s+(?:member|family|public)\s+trees?|familysearch\s+(?:family\s+)?tree|geni\.com|myheritage\s+family\s+tree)\b",
+    r"\b(wikitree|ancestry\s+(?:member|family|public)?\s*trees?|familysearch\s+(?:family\s+)?tree|geni(?:\.com|\s+world\s+family\s+tree)?|myheritage\s+(?:family\s+)?tree)\b",
     re.IGNORECASE,
 )
 PRIMARY_CORROBORATION_PATTERNS = re.compile(
-    r"\b(census|certificate|parish|baptism|christening|probate|will|deed|land\s+grant|obituary|headstone|gravestone|passenger|manifest|naturalization|draft|pension|bible|social\s+security|ssdi|nara|church\s+register)\b",
+    r"\b(census|certificate|parish|baptism|christening|probate|will|deed|land\s+grant|headstone|gravestone|passenger|manifest|naturalization|draft|pension|bible|social\s+security|ssdi|nara|church\s+register|marriage\s+register)\b",
     re.IGNORECASE,
 )
 EXIF_FILENAME_RE = re.compile(
@@ -47,41 +47,74 @@ EXIF_FILENAME_RE = re.compile(
     re.IGNORECASE,
 )
 SSN_RE = re.compile(r"(?<![A-Za-z0-9-])\b\d{3}-\d{2}-\d{4}\b(?![A-Za-z0-9-])")
-PROSE_BIRTH_RE = re.compile(r"\b(?:born|b\.|geb\.?)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b", re.IGNORECASE)
-PROSE_DEATH_RE = re.compile(r"\b(?:died|d\.|gest\.?|buried)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b", re.IGNORECASE)
+PROSE_BIRTH_RE = re.compile(
+    r"(?<!father )(?<!mother )(?<!parents )(?<!husband )(?<!wife )(?<!spouse )(?<!son )(?<!daughter )(?<!brother )(?<!sister )"
+    r"\b(?:born|b\.|geb\.?)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b",
+    re.IGNORECASE,
+)
+PROSE_DEATH_RE = re.compile(
+    r"(?<!father )(?<!mother )(?<!parents )(?<!husband )(?<!wife )(?<!spouse )(?<!son )(?<!daughter )(?<!brother )(?<!sister )"
+    r"\b(?:died|d\.|gest\.?|buried)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b",
+    re.IGNORECASE,
+)
 
 
-def parse_exact_date(raw: str | None) -> tuple[dt.date | None, int | None]:
-    """Return (exact_date_if_known, year_if_known) from GEDCOM or ISO date string."""
+def parse_date_info(raw: str | None) -> tuple[dt.date | None, int | None, str]:
+    """Return (exact_date_if_exact, year_if_known, qualifier) where qualifier in {EXACT, APPROX, BEF, AFT, RANGE}."""
     if not raw:
-        return None, None
+        return None, None, "EXACT"
     txt = str(raw).strip()
     if not txt:
-        return None, None
-    is_approx = bool(re.match(r"^(?:ABT|ABOUT|BEF|AFT|EST|CIRCA|CA\.?|~|<|>)\b", txt, re.IGNORECASE))
+        return None, None, "EXACT"
+
+    qual = "EXACT"
+    upper = txt.upper()
+    if re.match(r"^(?:BET\b|FROM\b)", upper):
+        qual = "RANGE"
+    elif re.match(r"^(?:BEF\b|BEFORE\b|<)", upper):
+        qual = "BEF"
+    elif re.match(r"^(?:AFT\b|AFTER\b|>)", upper):
+        qual = "AFT"
+    elif re.match(r"^(?:ABT\b|ABOUT\b|EST\b|CAL\b|CIRCA\b|CA\.?|C\.|(?:\~))", upper):
+        qual = "APPROX"
+
+    # Handle Old Style / New Style dual year (e.g. 12 FEB 1731/32 -> 1732)
+    dual_m = re.search(r"\b(\d{4})/(\d{2})\b", txt)
+    if dual_m:
+        century = dual_m.group(1)[:2]
+        ny_year = int(century + dual_m.group(2))
+        txt = txt[:dual_m.start()] + str(ny_year) + txt[dual_m.end():]
+
     iso_m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", txt)
-    if iso_m and not is_approx:
+    if iso_m and qual == "EXACT":
         try:
             d = dt.date(int(iso_m.group(1)), int(iso_m.group(2)), int(iso_m.group(3)))
-            return d, d.year
+            return d, d.year, qual
         except ValueError:
             pass
     ged_m = re.search(r"\b(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\b", txt)
-    if ged_m and not is_approx:
+    if ged_m and qual == "EXACT":
         mo = MONTH_NUM.get(ged_m.group(2).upper())
         if mo:
             try:
                 d = dt.date(int(ged_m.group(3)), mo, int(ged_m.group(1)))
-                return d, d.year
+                return d, d.year, qual
             except ValueError:
                 pass
     yr_m = re.search(r"\b(1[0-9]{3}|20[0-9]{2})\b", txt)
-    return None, (int(yr_m.group(1)) if yr_m else None)
+    return None, (int(yr_m.group(1)) if yr_m else None), qual
+
+
+def _completed_years(earlier: dt.date, later: dt.date) -> int:
+    years = later.year - earlier.year
+    if (later.month, later.day) < (earlier.month, earlier.day):
+        years -= 1
+    return years
 
 
 def parse_k_numbers(raw_k: Any) -> tuple[list[int], bool]:
-    """Parse Ahnentafel numbers from scalar, list, or string; return (valid_ints, has_none_literal)."""
-    if raw_k is None:
+    """Parse Ahnentafel numbers from scalar, list, or explicit K# strings; reject bare numbers mixed in prose."""
+    if raw_k is None or isinstance(raw_k, bool):
         return [], False
     if isinstance(raw_k, int):
         return ([raw_k] if raw_k >= 1 else []), False
@@ -93,9 +126,12 @@ def parse_k_numbers(raw_k: Any) -> tuple[list[int], bool]:
             nums.extend(sub_nums)
             has_none = has_none or sub_none
         return sorted(set(nums)), has_none
-    text = str(raw_k)
+    text = str(raw_k).strip()
     has_none = bool(re.search(r"\bK#(?:None|null|nan)\b", text, re.IGNORECASE))
-    nums = [int(m) for m in re.findall(r"(?:K#|(?<!\d))(\d+)\b", text) if int(m) >= 1]
+    if re.fullmatch(r"\d+", text):
+        val = int(text)
+        return ([val] if val >= 1 else []), has_none
+    nums = [int(m) for m in re.findall(r"\bK#(\d+)\b", text) if int(m) >= 1]
     return sorted(set(nums)), has_none
 
 
@@ -184,6 +220,28 @@ def _flatten_strings(obj: Any, prefix: str = "") -> list[tuple[str, str]]:
     return out
 
 
+def _check_place_jurisdiction(
+    findings: list[dict[str, Any]],
+    jurisdictions: list[dict[str, Any]],
+    subject: str,
+    ev_label: str,
+    ev_year: int | None,
+    ev_place: str,
+) -> None:
+    if not ev_year or not ev_place:
+        return
+    for jur in jurisdictions:
+        if ev_year < jur["formed_year"] and any(pat.search(ev_place) for pat in jur["_compiled"]):
+            add_finding(
+                findings,
+                "MAJOR",
+                "JURISDICTION_ANACHRONISM",
+                "C_GEOGRAPHY",
+                subject,
+                f"{ev_label} place '{ev_place}' in {ev_year} predates {jur['label']} formation ({jur['formed_year']}); use {jur['parent_jurisdiction']}",
+            )
+
+
 def run_audit(
     *,
     gedcom_path: Path | None = None,
@@ -203,13 +261,15 @@ def run_audit(
     parents_of: dict[str, set[str]] = {pid: set() for pid in people}
     father_of: dict[str, str] = {}
     mother_of: dict[str, str] = {}
-    children_of_couple: dict[tuple[str, str], list[str]] = {}
+    children_by_mother: dict[str, list[str]] = {}
+    children_without_mother_by_father: dict[str, list[str]] = {}
 
     for f_idx, fam in enumerate(families):
         fid = str(fam.get("id") or f"F{f_idx + 1}")
         husb = fam.get("husb")
         wife = fam.get("wife")
         children = [c for c in (fam.get("children") or []) if c in people]
+        child_pedigrees = fam.get("child_pedigrees") or {}
 
         is_same_sex = bool(fam.get("same_sex"))
         if husb and husb in people and not is_same_sex:
@@ -221,37 +281,40 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "SEX_ROLE_MISMATCH", "A_KINSHIP", f"{fid}/{wife}",
                             f"Family {fid} assigns male individual {wife} ({people[wife].get('name')}) as WIFE")
 
-        m_date, m_year = parse_exact_date(fam.get("marriage_date"))
+        m_date, m_year, m_qual = parse_date_info(fam.get("marriage_date"))
         for sp_role, sp_id in (("HUSB", husb), ("WIFE", wife)):
             if not sp_id or sp_id not in people:
                 continue
             sp = people[sp_id]
-            sb_date, sb_year = parse_exact_date(sp.get("birth_date") or sp.get("birth"))
-            sd_date, sd_year = parse_exact_date(sp.get("death_date") or sp.get("death"))
-            if m_date and sd_date and m_date > sd_date:
-                add_finding(findings, "BLOCKER", "POSTHUMOUS_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
-                            f"Marriage date {m_date} occurs after {sp_role} {sp_id} ({sp.get('name')}) death date {sd_date}")
-            elif m_year and sd_year and m_year > sd_year:
-                add_finding(findings, "BLOCKER", "POSTHUMOUS_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
-                            f"Marriage year {m_year} occurs after {sp_role} {sp_id} ({sp.get('name')}) death year {sd_year}")
-            if m_year and sb_year and (m_year - sb_year) < 13:
+            sb_date, sb_year, sb_qual = parse_date_info(sp.get("birth_date") or sp.get("birth"))
+            sd_date, sd_year, sd_qual = parse_date_info(sp.get("death_date") or sp.get("death"))
+            if sd_qual != "AFT":
+                if m_date and sd_date and m_date > sd_date:
+                    add_finding(findings, "BLOCKER", "POSTHUMOUS_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
+                                f"Marriage date {m_date} occurs after {sp_role} {sp_id} ({sp.get('name')}) death date {sd_date}")
+                elif m_year and sd_year and m_qual != "BEF" and m_year > sd_year:
+                    add_finding(findings, "BLOCKER", "POSTHUMOUS_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
+                                f"Marriage year {m_year} occurs after {sp_role} {sp_id} ({sp.get('name')}) death year {sd_year}")
+            if m_date and sb_date:
+                mage = _completed_years(sb_date, m_date)
+                if mage < 13:
+                    add_finding(findings, "BLOCKER", "UNDERAGE_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
+                                f"Spouse {sp_id} ({sp.get('name')}) married at age {mage} (< 13)")
+            elif m_year and sb_year and m_qual != "AFT" and sb_qual != "BEF" and (m_year - sb_year) < 13:
                 add_finding(findings, "BLOCKER", "UNDERAGE_MARRIAGE", "B_BIOLOGY", f"{fid}/{sp_id}",
                             f"Spouse {sp_id} ({sp.get('name')}) married at age {m_year - sb_year} (< 13)")
 
-        m_place = str(fam.get("marriage_place") or "")
-        if m_year and m_place:
-            for jur in jurisdictions:
-                if m_year < jur["formed_year"] and any(p.search(m_place) for p in jur["_compiled"]):
-                    add_finding(findings, "MAJOR", "JURISDICTION_ANACHRONISM", "C_GEOGRAPHY", fid,
-                                f"Marriage place '{m_place}' in {m_year} predates {jur['label']} formation ({jur['formed_year']}); use {jur['parent_jurisdiction']}")
+        _check_place_jurisdiction(
+            findings, jurisdictions, fid, "Marriage", m_year, str(fam.get("marriage_place") or "")
+        )
 
-        couple_key = (str(husb or ""), str(wife or ""))
+        fam_rel = str(fam.get("pedigree") or fam.get("relationship_type") or "birth").lower()
         for cid in children:
             if cid == husb or cid == wife:
                 add_finding(findings, "BLOCKER", "SELF_PARENT_CYCLE", "A_KINSHIP", cid,
                             f"Individual {cid} is listed as their own parent in family {fid}")
                 continue
-            rel_qual = str(fam.get("pedigree") or fam.get("relationship_type") or "birth").lower()
+            rel_qual = str(child_pedigrees.get(cid) or fam_rel).lower()
             if rel_qual in ("birth", "biological", ""):
                 if husb and husb in people:
                     parents_of[cid].add(husb)
@@ -259,7 +322,9 @@ def run_audit(
                 if wife and wife in people:
                     parents_of[cid].add(wife)
                     mother_of.setdefault(cid, wife)
-                children_of_couple.setdefault(couple_key, []).append(cid)
+                    children_by_mother.setdefault(wife, []).append(cid)
+                elif husb and husb in people:
+                    children_without_mother_by_father.setdefault(husb, []).append(cid)
 
     for pid, pset in parents_of.items():
         if len(pset) > 2:
@@ -284,6 +349,7 @@ def run_audit(
                         f"Ancestor graph contains a cycle involving {pid} ({people[pid].get('name')})")
 
     k_by_pid: dict[str, list[int]] = {}
+    owners_of_k: dict[int, list[str]] = {}
     for pid, p in people.items():
         k_nums, has_none = parse_k_numbers(p.get("ahnentafel") or p.get("k_number") or p.get("k_numbers"))
         if has_none:
@@ -292,6 +358,7 @@ def run_audit(
         k_by_pid[pid] = k_nums
         sex = str(p.get("sex") or "").upper()
         for k in k_nums:
+            owners_of_k.setdefault(k, []).append(pid)
             if k > 1 and sex in ("M", "F"):
                 if k % 2 == 0 and sex != "M":
                     add_finding(findings, "BLOCKER", "AHNENTAFEL_PARITY", "A_KINSHIP", pid,
@@ -299,9 +366,31 @@ def run_audit(
                 elif k % 2 == 1 and sex != "F":
                     add_finding(findings, "BLOCKER", "AHNENTAFEL_PARITY", "A_KINSHIP", pid,
                                 f"Odd Ahnentafel K#{k} ({p.get('name')}) has sex '{sex}' instead of 'F'")
-        if p.get("is_direct_ancestor") is True and not k_nums:
-            add_finding(findings, "BLOCKER", "COLLATERAL_DIRECT_FLAG", "A_KINSHIP", pid,
-                        f"Individual {pid} ({p.get('name')}) has is_direct_ancestor=true without a valid Ahnentafel K# number")
+
+    for k, pids in owners_of_k.items():
+        if len(pids) > 1:
+            add_finding(findings, "BLOCKER", "DUPLICATE_AHNENTAFEL", "A_KINSHIP", ",".join(pids),
+                        f"Multiple individuals claim Ahnentafel K#{k}: {pids}")
+
+    # Direct ancestor reachability from K#1
+    reachable_from_k1: set[str] = set()
+    k1_roots = owners_of_k.get(1, [])
+    if k1_roots:
+        stack = list(k1_roots)
+        while stack:
+            cur = stack.pop()
+            if cur not in reachable_from_k1:
+                reachable_from_k1.add(cur)
+                stack.extend(parents_of.get(cur, ()))
+
+    for pid, p in people.items():
+        if p.get("is_direct_ancestor") is True:
+            if not k_by_pid[pid]:
+                add_finding(findings, "BLOCKER", "COLLATERAL_DIRECT_FLAG", "A_KINSHIP", pid,
+                            f"Individual {pid} ({p.get('name')}) has is_direct_ancestor=true without a valid Ahnentafel K# number")
+            elif k1_roots and pid not in reachable_from_k1:
+                add_finding(findings, "BLOCKER", "COLLATERAL_DIRECT_FLAG", "A_KINSHIP", pid,
+                            f"Individual {pid} ({p.get('name')}) has is_direct_ancestor=true but is not reachable from K#1")
 
     for pid, k_nums in k_by_pid.items():
         if not k_nums:
@@ -309,40 +398,52 @@ def run_audit(
         fid = father_of.get(pid)
         mid = mother_of.get(pid)
         for k in k_nums:
-            if fid and k_by_pid.get(fid) and (2 * k) not in k_by_pid[fid]:
+            if fid and (2 * k) not in k_by_pid.get(fid, []):
                 add_finding(findings, "BLOCKER", "AHNENTAFEL_MATH", "A_KINSHIP", pid,
-                            f"Father {fid} of K#{k} ({people[pid].get('name')}) has {k_by_pid[fid]} instead of expected K#{2 * k}")
-            if mid and k_by_pid.get(mid) and (2 * k + 1) not in k_by_pid[mid]:
+                            f"Father {fid} of K#{k} ({people[pid].get('name')}) has {k_by_pid.get(fid, [])} instead of expected K#{2 * k}")
+            if mid and (2 * k + 1) not in k_by_pid.get(mid, []):
                 add_finding(findings, "BLOCKER", "AHNENTAFEL_MATH", "A_KINSHIP", pid,
-                            f"Mother {mid} of K#{k} ({people[pid].get('name')}) has {k_by_pid[mid]} instead of expected K#{2 * k + 1}")
+                            f"Mother {mid} of K#{k} ({people[pid].get('name')}) has {k_by_pid.get(mid, [])} instead of expected K#{2 * k + 1}")
 
     exact_dob_dod_index: dict[tuple[str, str], list[str]] = {}
     for pid, p in people.items():
         name = str(p.get("name") or pid)
-        b_date, b_year = parse_exact_date(p.get("birth_date") or p.get("birth"))
-        d_date, d_year = parse_exact_date(p.get("death_date") or p.get("death"))
+        b_date, b_year, b_qual = parse_date_info(p.get("birth_date") or p.get("birth"))
+        d_date, d_year, d_qual = parse_date_info(p.get("death_date") or p.get("death"))
+        _, bur_year, _ = parse_date_info(p.get("burial_date"))
 
-        if b_date and d_date and d_date < b_date:
-            add_finding(findings, "BLOCKER", "DEATH_BEFORE_BIRTH", "B_BIOLOGY", pid,
-                        f"{name} death date {d_date} precedes birth date {b_date}")
-        elif b_year and d_year and d_year < b_year:
-            add_finding(findings, "BLOCKER", "DEATH_BEFORE_BIRTH", "B_BIOLOGY", pid,
-                        f"{name} death year {d_year} precedes birth year {b_year}")
-        if b_year and d_year and (d_year - b_year) > 110:
-            add_finding(findings, "BLOCKER", "IMPOSSIBLE_LIFESPAN", "B_BIOLOGY", pid,
-                        f"{name} lifespan {d_year - b_year} years ({b_year}-{d_year}) exceeds 110-year bound")
+        if b_qual != "AFT" and d_qual != "BEF":
+            if b_date and d_date and d_date < b_date:
+                add_finding(findings, "BLOCKER", "DEATH_BEFORE_BIRTH", "B_BIOLOGY", pid,
+                            f"{name} death date {d_date} precedes birth date {b_date}")
+            elif b_year and d_year and b_qual != "BEF" and d_qual != "AFT" and d_year < b_year:
+                add_finding(findings, "BLOCKER", "DEATH_BEFORE_BIRTH", "B_BIOLOGY", pid,
+                            f"{name} death year {d_year} precedes birth year {b_year}")
 
         if b_date and d_date:
+            lifespan = _completed_years(b_date, d_date)
+            if lifespan > 110:
+                add_finding(findings, "BLOCKER", "IMPOSSIBLE_LIFESPAN", "B_BIOLOGY", pid,
+                            f"{name} lifespan {lifespan} years ({b_date} to {d_date}) exceeds 110-year bound")
             exact_dob_dod_index.setdefault((b_date.isoformat(), d_date.isoformat()), []).append(pid)
+        elif b_year and d_year and b_qual == "EXACT" and d_qual == "EXACT" and (d_year - b_year) > 110:
+            add_finding(findings, "BLOCKER", "IMPOSSIBLE_LIFESPAN", "B_BIOLOGY", pid,
+                        f"{name} lifespan {d_year - b_year} years ({b_year}-{d_year}) exceeds 110-year bound")
 
         for role_label, parent_id in (("Mother", mother_of.get(pid)), ("Father", father_of.get(pid))):
             if not parent_id or parent_id not in people:
                 continue
             par = people[parent_id]
-            _, pb_year = parse_exact_date(par.get("birth_date") or par.get("birth"))
-            pd_date, pd_year = parse_exact_date(par.get("death_date") or par.get("death"))
-            if b_year and pb_year:
+            pb_date, pb_year, pb_qual = parse_date_info(par.get("birth_date") or par.get("birth"))
+            pd_date, pd_year, pd_qual = parse_date_info(par.get("death_date") or par.get("death"))
+            if b_date and pb_date:
+                age = _completed_years(pb_date, b_date)
+            elif b_year and pb_year and pb_qual != "BEF" and b_qual != "AFT":
                 age = b_year - pb_year
+            else:
+                age = None
+
+            if age is not None:
                 if role_label == "Mother":
                     if age < 14 or age > 50:
                         add_finding(findings, "BLOCKER", "MATERNAL_AGE_BOUND", "B_BIOLOGY", pid,
@@ -357,36 +458,41 @@ def run_audit(
                     elif age > 75:
                         add_finding(findings, "MAJOR", "PATERNAL_AGE_WARNING", "B_BIOLOGY", pid,
                                     f"Father {par.get('name')} ({parent_id}) was age {age} at birth of {name} ({pid})")
-            if b_date and pd_date:
-                delta_days = (b_date - pd_date).days
-                if role_label == "Mother" and delta_days > 0:
-                    add_finding(findings, "BLOCKER", "POSTHUMOUS_MATERNAL_BIRTH", "B_BIOLOGY", pid,
-                                f"{name} born {b_date} after mother {par.get('name')} died on {pd_date}")
-                elif role_label == "Father" and delta_days > 280:
-                    add_finding(findings, "BLOCKER", "POSTHUMOUS_PATERNAL_BIRTH", "B_BIOLOGY", pid,
-                                f"{name} born {b_date} ({delta_days} days after father {par.get('name')} died on {pd_date})")
-            elif b_year and pd_year and b_year > (pd_year + (1 if role_label == "Father" else 0)):
-                add_finding(findings, "BLOCKER", "POSTHUMOUS_BIRTH", "B_BIOLOGY", pid,
-                            f"{name} born {b_year} after {role_label.lower()} {par.get('name')} died in {pd_year}")
 
-        for ev_label, ev_year, ev_place in (
-            ("Birth", b_year, str(p.get("birth_place") or "")),
-            ("Death", d_year, str(p.get("death_place") or "")),
-        ):
-            if ev_year and ev_place:
-                for jur in jurisdictions:
-                    if ev_year < jur["formed_year"] and any(pat.search(ev_place) for pat in jur["_compiled"]):
-                        add_finding(findings, "MAJOR", "JURISDICTION_ANACHRONISM", "C_GEOGRAPHY", pid,
-                                    f"{ev_label} place '{ev_place}' in {ev_year} for {name} predates {jur['label']} formation ({jur['formed_year']}); use {jur['parent_jurisdiction']}")
+            if pd_qual != "AFT" and b_qual != "BEF":
+                if b_date and pd_date:
+                    delta_days = (b_date - pd_date).days
+                    if role_label == "Mother" and delta_days > 0:
+                        add_finding(findings, "BLOCKER", "POSTHUMOUS_MATERNAL_BIRTH", "B_BIOLOGY", pid,
+                                    f"{name} born {b_date} after mother {par.get('name')} died on {pd_date}")
+                    elif role_label == "Father" and delta_days > 280:
+                        add_finding(findings, "BLOCKER", "POSTHUMOUS_PATERNAL_BIRTH", "B_BIOLOGY", pid,
+                                    f"{name} born {b_date} ({delta_days} days after father {par.get('name')} died on {pd_date})")
+                elif role_label == "Father" and pd_date and b_year:
+                    earliest_b = dt.date(b_year, 1, 1)
+                    if (earliest_b - pd_date).days > 280:
+                        add_finding(findings, "BLOCKER", "POSTHUMOUS_PATERNAL_BIRTH", "B_BIOLOGY", pid,
+                                    f"{name} born {b_year} (> 280 days after father {par.get('name')} died on {pd_date})")
+                elif b_year and pd_year and b_year > (pd_year + (1 if role_label == "Father" else 0)):
+                    add_finding(findings, "BLOCKER", "POSTHUMOUS_BIRTH", "B_BIOLOGY", pid,
+                                f"{name} born {b_year} after {role_label.lower()} {par.get('name')} died in {pd_year}")
+
+        _check_place_jurisdiction(findings, jurisdictions, pid, "Birth", b_year, str(p.get("birth_place") or ""))
+        _check_place_jurisdiction(findings, jurisdictions, pid, "Death", d_year, str(p.get("death_place") or ""))
+        _check_place_jurisdiction(findings, jurisdictions, pid, "Burial", bur_year, str(p.get("burial_place") or ""))
 
         conf = str(p.get("confidence") or "").strip().lower()
         status_str = str(p.get("status") or "").strip().lower()
-        sources_blob = " | ".join(str(s) for s in (p.get("sources") or []))
+        sources_list = [str(s).strip() for s in (p.get("sources") or []) if str(s).strip()]
+        sources_blob = " | ".join(sources_list)
         if conf in ("high", "verified", "proven"):
             if status_str in ("tentative", "speculative", "candidate", "unverified"):
                 add_finding(findings, "BLOCKER", "CONFIDENCE_STATUS_CLASH", "D_EVIDENCE", pid,
                             f"{name} combines confidence='{p.get('confidence')}' with status='{p.get('status')}'")
-            if CROWD_TREE_PATTERNS.search(sources_blob) and not PRIMARY_CORROBORATION_PATTERNS.search(sources_blob):
+            if not sources_list:
+                add_finding(findings, "BLOCKER", "UNSUPPORTED_HIGH_CONFIDENCE", "D_EVIDENCE", pid,
+                            f"{name} claims '{p.get('confidence')}' confidence with zero cited sources")
+            elif CROWD_TREE_PATTERNS.search(sources_blob) and not PRIMARY_CORROBORATION_PATTERNS.search(sources_blob):
                 add_finding(findings, "BLOCKER", "CROWD_TREE_HIGH_CONFIDENCE", "D_EVIDENCE", pid,
                             f"{name} claims '{p.get('confidence')}' confidence citing only crowd-sourced tree(s): {sources_blob[:120]}")
 
@@ -408,12 +514,14 @@ def run_audit(
             add_finding(findings, "MAJOR", "DUPLICATE_LIFESPAN_COPYPASTE", "B_BIOLOGY", ",".join(pids),
                         f"Multiple individuals share identical exact birth ({dob_s}) and death ({dod_s}) dates: {pids}")
 
-    for _, cids in children_of_couple.items():
-        if len(cids) < 2:
+    # Sibling spacing grouped by biological mother (plus father-only fallback)
+    seen_sib_pairs: set[tuple[str, str]] = set()
+    for group in list(children_by_mother.values()) + list(children_without_mother_by_father.values()):
+        if len(group) < 2:
             continue
         dated_children: list[tuple[dt.date, str]] = []
-        for cid in cids:
-            c_date, _ = parse_exact_date(people[cid].get("birth_date") or people[cid].get("birth"))
+        for cid in group:
+            c_date, _, _ = parse_date_info(people[cid].get("birth_date") or people[cid].get("birth"))
             if c_date:
                 dated_children.append((c_date, cid))
         dated_children.sort()
@@ -421,27 +529,25 @@ def run_audit(
             d1, id1 = dated_children[idx]
             d2, id2 = dated_children[idx + 1]
             gap = (d2 - d1).days
-            if 0 < gap < 240:
+            pair_key = (min(id1, id2), max(id1, id2))
+            if 0 < gap < 240 and pair_key not in seen_sib_pairs:
+                seen_sib_pairs.add(pair_key)
                 add_finding(findings, "BLOCKER", "IMPOSSIBLE_SIBLING_SPACING", "B_BIOLOGY", f"{id1},{id2}",
-                            f"Full siblings {people[id1].get('name')} ({d1}) and {people[id2].get('name')} ({d2}) are {gap} days apart (< 240 days)")
+                            f"Non-twin siblings {people[id1].get('name')} ({d1}) and {people[id2].get('name')} ({d2}) are {gap} days apart (< 240 days)")
 
     if public_mode:
-        living_people = {pid: p for pid, p in people.items() if gps_gedcom.is_person_living(p)}
+        current_year = dt.date.today().year
+        living_people = {pid: p for pid, p in people.items() if gps_gedcom.is_person_living(p, current_year)}
         flat_strings = _flatten_strings(raw_payload)
         for pid, lp in living_people.items():
             lname = str(lp.get("name") or "").strip()
             lbirth = str(lp.get("birth_date") or lp.get("birth") or "").strip()
-            if lname and not lname.lower().startswith("living "):
+            if lname and lname.lower() != "living" and not lname.lower().startswith("living "):
                 add_finding(findings, "BLOCKER", "LIVING_NAME_UNREDACTED", "E_PRIVACY", pid,
                             f"Living person {pid} retains unmasked name '{lname}' in public-mode export")
             if lbirth:
                 add_finding(findings, "BLOCKER", "LIVING_DOB_UNREDACTED", "E_PRIVACY", pid,
                             f"Living person {pid} retains birth date '{lbirth}' in public-mode export")
-                for path_key, text_val in flat_strings:
-                    if lbirth in text_val and (not lname or lname.lower() in text_val.lower() or "famil" in path_key.lower() or "couple" in path_key.lower()):
-                        if path_key != "nodes" and not path_key.endswith(".birth_date"):
-                            add_finding(findings, "BLOCKER", "LIVING_SECONDARY_SURFACE_LEAK", "E_PRIVACY", path_key,
-                                        f"Living birth date '{lbirth}' leaked in secondary surface '{path_key}'")
 
         for path_key, text_val in flat_strings:
             if SSN_RE.search(text_val):
@@ -450,6 +556,15 @@ def run_audit(
             if EXIF_FILENAME_RE.search(text_val):
                 add_finding(findings, "MAJOR", "RAW_CAMERA_EXIF_FILENAME", "E_PRIVACY", path_key,
                             f"Raw camera/EXIF filename detected in public payload at '{path_key}'")
+            # Check secondary surfaces independently of primary node lbirth
+            low_key = path_key.lower()
+            if any(tok in low_key for tok in ("famil", "couple", "transcription", "notes")) and not low_key.endswith((".birth_date", ".birth")):
+                for yr_m in re.finditer(r"\b(19\d{2}|20\d{2})\b", text_val):
+                    yr_val = int(yr_m.group(1))
+                    if yr_val >= (current_year - gps_gedcom.LIVING_AGE_THRESHOLD) and re.search(r"\b(?:born|b\.|\d{4}-\d{2}-\d{2})\b", text_val, re.IGNORECASE):
+                        add_finding(findings, "BLOCKER", "LIVING_SECONDARY_SURFACE_LEAK", "E_PRIVACY", path_key,
+                                    f"Potential living birth year {yr_val} leaked in secondary surface '{path_key}'")
+                        break
 
     blockers = sum(1 for f in findings if f["severity"] == "BLOCKER")
     majors = sum(1 for f in findings if f["severity"] == "MAJOR")

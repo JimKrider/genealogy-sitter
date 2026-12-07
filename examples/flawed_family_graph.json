@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "title": "Planted 12-Defect GPS Benchmark Graph"
+    "title": "Planted GPS Benchmark Graph"
   },
   "nodes": [
     {
@@ -10,9 +10,9 @@
       "surname": "Mercer",
       "sex": "M",
       "birth_date": "1850-05-10",
-      "birth_place": "Philadelphia, Pennsylvania",
+      "birth_place": "Charleston, West Virginia",
       "death_date": "1920-01-14",
-      "death_place": "Philadelphia, Pennsylvania",
+      "death_place": "Boston, Massachusetts",
       "ahnentafel": "K#1",
       "is_direct_ancestor": true,
       "confidence": "High",
@@ -26,9 +26,9 @@
       "surname": "Mercer",
       "sex": "M",
       "birth_date": "1735-03-02",
-      "birth_place": "Montgomery County, Pennsylvania",
+      "birth_place": "Boston, Massachusetts",
       "death_date": "1790-06-10",
-      "death_place": "Montgomery County, Pennsylvania",
+      "death_place": "Boston, Massachusetts",
       "ahnentafel": "K#4",
       "is_direct_ancestor": true
     },
@@ -39,9 +39,9 @@
       "surname": "Hayes",
       "sex": "M",
       "birth_date": "1792-08-12",
-      "birth_place": "Italy",
+      "birth_place": "Bronx County, New York",
       "death_date": "1875-11-08",
-      "death_place": "Philadelphia, Pennsylvania",
+      "death_place": "Boston, Massachusetts",
       "ahnentafel": "K#3",
       "is_direct_ancestor": true
     },
@@ -52,9 +52,9 @@
       "surname": "Mercer",
       "sex": "M",
       "birth_date": "1850-06-24",
-      "birth_place": "Philadelphia, Pennsylvania",
+      "birth_place": "Boston, Massachusetts",
       "death_date": "1920-01-14",
-      "death_place": "Philadelphia, Pennsylvania"
+      "death_place": "Boston, Massachusetts"
     },
     {
       "id": "P5",
@@ -85,12 +85,12 @@
       "wife": "P3",
       "children": ["P1", "P4"],
       "marriage_date": "1795-08-10",
-      "marriage_place": "Philadelphia, Pennsylvania"
+      "marriage_place": "Boston, Massachusetts"
     },
     {
       "id": "F2",
-      "husb": "P6",
-      "wife": null,
+      "husb": null,
+      "wife": "P6",
       "children": [],
       "notes": "Jordan Living Example was born 1992-07-19."
     }

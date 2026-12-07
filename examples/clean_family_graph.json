@@ -6,50 +6,50 @@
   "nodes": [
     {
       "id": "P1",
-      "name": "Thomas Alden",
+      "name": "Thomas Carter",
       "given_name": "Thomas",
-      "surname": "Alden",
+      "surname": "Carter",
       "sex": "M",
       "birth_date": "1840-04-12",
-      "birth_place": "Lancaster County, Pennsylvania",
+      "birth_place": "Albemarle County, Virginia",
       "death_date": "1912-11-18",
-      "death_place": "Lancaster County, Pennsylvania",
+      "death_place": "Albemarle County, Virginia",
       "ahnentafel": "K#1",
       "is_direct_ancestor": true,
       "confidence": "High",
-      "sources": ["1900 US Federal Census, Lancaster County, Pennsylvania", "Pennsylvania Death Certificate #4412"],
-      "notes": "Born 1840 in Lancaster County; died 1912."
+      "sources": ["1900 US Federal Census, Albemarle County, Virginia", "Virginia Death Certificate #4412"],
+      "notes": "Born 1840 in Albemarle County; died 1912."
     },
     {
       "id": "P2",
-      "name": "Henry Alden",
+      "name": "Henry Carter",
       "given_name": "Henry",
-      "surname": "Alden",
+      "surname": "Carter",
       "sex": "M",
       "birth_date": "1812-06-04",
-      "birth_place": "Lancaster County, Pennsylvania",
+      "birth_place": "Albemarle County, Virginia",
       "death_date": "1885-01-22",
-      "death_place": "Lancaster County, Pennsylvania",
+      "death_place": "Albemarle County, Virginia",
       "ahnentafel": "K#2",
       "is_direct_ancestor": true,
       "confidence": "High",
-      "sources": ["1850 US Federal Census, Lancaster County, Pennsylvania"],
-      "notes": "Born 1812; married Clara Weber in 1838; died 1885."
+      "sources": ["1850 US Federal Census, Albemarle County, Virginia", "Albemarle County Marriage Register, Book 2, p. 41"],
+      "notes": "Born 1812; married Clara Bennett in 1838; died 1885."
     },
     {
       "id": "P3",
-      "name": "Clara Weber",
+      "name": "Clara Bennett",
       "given_name": "Clara",
-      "surname": "Weber",
+      "surname": "Bennett",
       "sex": "F",
       "birth_date": "1816-09-19",
-      "birth_place": "Lancaster County, Pennsylvania",
+      "birth_place": "Albemarle County, Virginia",
       "death_date": "1891-03-09",
-      "death_place": "Lancaster County, Pennsylvania",
+      "death_place": "Albemarle County, Virginia",
       "ahnentafel": "K#3",
       "is_direct_ancestor": true,
       "confidence": "High",
-      "sources": ["1850 US Federal Census, Lancaster County, Pennsylvania"],
+      "sources": ["1850 US Federal Census, Albemarle County, Virginia", "Albemarle County Marriage Register, Book 2, p. 41"],
       "notes": "Born 1816; died 1891."
     }
   ],
@@ -60,7 +60,7 @@
       "wife": "P3",
       "children": ["P1"],
       "marriage_date": "1838-05-15",
-      "marriage_place": "Lancaster County, Pennsylvania"
+      "marriage_place": "Albemarle County, Virginia"
     }
   ]
 }

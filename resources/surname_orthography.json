@@ -1,23 +1,22 @@
 {
   "schema_version": "1.0.0",
-  "description": "Multi-dialect surname orthography clusters, historical given-name diminutives, Rufname rules, and 19th-century cursive OCR confusion pairs.",
+  "description": "Multi-dialect surname orthography clusters, historical given-name equivalents, Rufname prefixes, and cursive OCR glyph confusion pairs.",
   "surname_clusters": {
     "german_pa_dutch": [
-      ["krider", "kreider", "greider", "greiter", "crider", "kryder", "kreiter", "krither"],
       ["mueller", "muller", "miller"],
       ["schneider", "snider", "snyder"],
       ["zimmerman", "zimmermann", "carpenter"],
-      ["huber", "hoover", "huver"],
+      ["schmidt", "schmitt", "schmid", "smith"],
+      ["meyer", "maier", "mayer", "myers", "meyers"],
+      ["schaefer", "schaeffer", "shaffer", "shaeffer", "shepherd"],
       ["weber", "weaver"],
       ["bauer", "bower", "bowers"],
       ["klein", "cline", "kline"],
       ["schwarz", "schwartz", "black"],
       ["weiss", "weis", "white"],
-      ["schmidt", "schmitt", "smith"],
-      ["meyer", "maier", "mayer", "myers", "meyers"],
-      ["schaefer", "schaeffer", "shaffer", "shaeffer", "shepherd"],
       ["braun", "brown"],
-      ["fischer", "fisher"]
+      ["fischer", "fisher"],
+      ["wagner", "wagoner"]
     ],
     "italian": [
       ["rossi", "rosso", "russo"],
@@ -34,11 +33,11 @@
       ["obrien", "o'brien", "brien", "bryan"],
       ["oconnor", "o'connor", "connor", "conner"],
       ["oneill", "o'neill", "o'neal", "neill", "neal"],
-      ["murphy", "murchadha"],
+      ["murphy", "murphey", "omurphy"],
       ["kelly", "kelley"],
       ["gallagher", "gallaher", "galaher"],
       ["sullivan", "o'sullivan"],
-      ["mcdonald", "macdonald", "donald"],
+      ["mcdonald", "macdonald", "mcdonnell", "macdonnell"],
       ["mccarthy", "maccarthy", "carthy"]
     ],
     "slavic_polish": [
@@ -53,39 +52,34 @@
   "given_name_equivalents": {
     "elizabeth": ["elisabeth", "eliza", "betsy", "betty", "libby", "lizzie", "beth"],
     "margaret": ["margaretha", "maggie", "peggy", "meg", "greta", "marjorie"],
-    "mary": ["maria", "marie", "polly", "molly", "mamie", "mitzi"],
+    "mary": ["maria", "marie", "polly", "molly", "mamie"],
     "sarah": ["sara", "sally", "sadie"],
-    "martha": ["patty", "patsy", "mattie"],
+    "martha": ["patty", "mattie", "matty"],
     "catharine": ["catherine", "katharine", "katherine", "katharina", "kate", "katie", "caty", "kitty"],
     "ann": ["anne", "anna", "hannah", "nancy", "nan", "annie"],
     "bridget": ["brigid", "biddy", "delia", "bedelia"],
-    "honora": ["nora", "hannah", "norah"],
+    "honora": ["nora", "norah", "honor"],
     "johannes": ["johann", "john", "hans", "jean", "giovanni", "jan"],
-    "jacob": ["jakob", "james", "giacomo", "jaime"],
+    "jacob": ["jakob", "jacobus", "jake"],
+    "james": ["jamie", "jim", "jas", "giacomo", "jaime", "seamus"],
     "william": ["wilhelm", "will", "bill", "billy", "liam", "guglielmo"],
     "henry": ["heinrich", "harry", "hank", "enrico"],
     "charles": ["carl", "karl", "carlo", "charlie"],
+    "friedrich": ["frederick", "fred", "fritz", "federico"],
     "george": ["georg", "jorg", "giorgio"],
     "joseph": ["josef", "giuseppe", "joe"],
     "michael": ["michel", "michele", "mike", "mick"],
-    "patrick": ["paddy", "patsy", "pat"],
+    "patrick": ["paddy", "pat"],
+    "thomas": ["tom", "thom", "tommaso"],
     "domenico": ["dominick", "dominic"],
-    "vincenzo": ["vincent", "james", "vinnie"],
-    "gaetano": ["guy", "thomas"]
+    "vincenzo": ["vincent", "vinnie", "vincentius"],
+    "gaetano": ["guy", "caetano"]
   },
-  "rufname_prefixes": ["johann", "johannes", "maria", "anna", "hans", "georg"],
+  "rufname_prefixes": ["johann", "johannes", "hans", "maria", "anna"],
   "ocr_confusion_pairs": [
-    ["s", "l"],
-    ["f", "t"],
-    ["j", "i"],
-    ["k", "r"],
-    ["u", "n"],
-    ["m", "rn"],
-    ["d", "cl"],
+    ["rn", "m"],
+    ["cl", "d"],
     ["ss", "fs"],
-    ["c", "e"],
-    ["ph", "f"],
-    ["ck", "k"],
-    ["dt", "t"]
+    ["u", "n"]
   ]
 }

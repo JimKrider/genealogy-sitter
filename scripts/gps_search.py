@@ -24,13 +24,23 @@ REPO_ROOT = SCRIPT_DIR.parent
 DEFAULT_ORTHO_PATH = REPO_ROOT / "resources" / "surname_orthography.json"
 DEFAULT_JURISDICTIONS_PATH = REPO_ROOT / "resources" / "jurisdictions.json"
 
+PLACE_STOP_WORDS = {
+    "county", "co", "township", "twp", "parish", "city", "town", "village",
+    "borough", "state", "province", "territory", "district", "usa", "united", "states",
+}
+
 
 def ascii_fold(text: str) -> str:
     norm = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in norm if not unicodedata.combining(ch))
 
 
+def _is_int_not_bool(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
 def russell_soundex(word: str) -> str:
+    """NARA / American Soundex treating H and W as transparent (non-separating) letters."""
     w = re.sub(r"[^A-Za-z]", "", ascii_fold(word)).upper()
     if not w:
         return ""
@@ -39,7 +49,9 @@ def russell_soundex(word: str) -> str:
     digits: list[str] = []
     prev = first.translate(table) if first in "BFPVCGJKQSXZDTLMNR" else ""
     for ch in w[1:]:
-        if ch in "AEIOUHYW":
+        if ch in "HW":
+            continue
+        if ch in "AEIOUY":
             prev = ""
             continue
         code = ch.translate(table)
@@ -51,22 +63,17 @@ def russell_soundex(word: str) -> str:
 
 def cologne_phonetics(word: str) -> str:
     """Kolner Phonetik (Hans Joachim Postel, 1969) for German/Swiss/Alsatian surnames."""
-    w = ascii_fold(word).lower()
-    w = (
-        w.replace("ä", "a")
-        .replace("ö", "o")
-        .replace("ü", "u")
-        .replace("ß", "ss")
-        .replace("ph", "f")
-    )
+    w = word.lower().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
+    w = ascii_fold(w)
     w = re.sub(r"[^a-z]", "", w)
     if not w:
         return ""
 
-    codes: list[str] = []
+    raw_digits: list[str] = []
+    n = len(w)
     for i, ch in enumerate(w):
-        nxt = w[i + 1] if i + 1 < len(w) else ""
-        prv = w[i - 1] if i > 0 else ""
+        nxt = w[i + 1] if i + 1 < n else None
+        prv = w[i - 1] if i > 0 else None
         if ch in "aeijouy":
             c = "0"
         elif ch == "h":
@@ -76,18 +83,23 @@ def cologne_phonetics(word: str) -> str:
         elif ch == "p":
             c = "3" if nxt == "h" else "1"
         elif ch in "dt":
-            c = "8" if nxt in "csz" else "2"
+            c = "8" if (nxt is not None and nxt in "csz") else "2"
         elif ch in "fvw":
             c = "3"
         elif ch in "gkq":
             c = "4"
         elif ch == "c":
             if i == 0:
-                c = "4" if nxt in "ahkloqrux" else "8"
+                c = "4" if (nxt is not None and nxt in "ahkloqrux") else "8"
             else:
-                c = "8" if prv in "sz" else ("4" if nxt in "ahkoqux" else "8")
+                if prv is not None and prv in "sz":
+                    c = "8"
+                elif nxt is not None and nxt in "ahkoqux":
+                    c = "4"
+                else:
+                    c = "8"
         elif ch == "x":
-            c = "8" if prv in "ckq" else "48"
+            c = "8" if (prv is not None and prv in "ckq") else "48"
         elif ch == "l":
             c = "5"
         elif ch in "mn":
@@ -98,18 +110,17 @@ def cologne_phonetics(word: str) -> str:
             c = "8"
         else:
             c = ""
-        codes.append(c)
+        for digit in c:
+            raw_digits.append(digit)
 
     deduped: list[str] = []
-    for c in codes:
-        if not c:
-            continue
-        if not deduped or deduped[-1] != c:
-            deduped.append(c)
+    for d in raw_digits:
+        if not deduped or deduped[-1] != d:
+            deduped.append(d)
     if not deduped:
         return ""
     head = deduped[0]
-    tail = [c for c in deduped[1:] if c != "0"]
+    tail = [d for d in deduped[1:] if d != "0"]
     return head + "".join(tail)
 
 
@@ -120,6 +131,10 @@ def load_orthography(path: Path | None = None) -> dict[str, Any]:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
+def _norm_surname_key(text: str) -> str:
+    return ascii_fold(text).strip().lower().replace("'", "").replace("’", "")
+
+
 def expand_name_variants(
     surname: str,
     given_name: str = "",
@@ -128,21 +143,25 @@ def expand_name_variants(
 ) -> dict[str, Any]:
     cfg = load_orthography(ortho_path)
     s_clean = ascii_fold(surname).strip().lower()
+    s_key = _norm_surname_key(surname)
     s_variants: set[str] = {s_clean} if s_clean else set()
+    if s_key and s_key != s_clean:
+        s_variants.add(s_key)
 
     for d_key, group_list in cfg.get("surname_clusters", {}).items():
         if dialect != "all" and d_key != dialect:
             continue
         for cluster in group_list:
             norm_cluster = [ascii_fold(x).lower() for x in cluster]
-            if s_clean in norm_cluster:
+            key_cluster = [_norm_surname_key(x) for x in cluster]
+            if s_clean in norm_cluster or s_key in key_cluster:
                 s_variants.update(norm_cluster)
 
     for a, b in cfg.get("ocr_confusion_pairs", []):
-        if a in s_clean:
-            s_variants.add(s_clean.replace(a, b, 1))
-        if b in s_clean:
-            s_variants.add(s_clean.replace(b, a, 1))
+        if a in s_key:
+            s_variants.add(s_key.replace(a, b, 1))
+        if b in s_key:
+            s_variants.add(s_key.replace(b, a, 1))
 
     g_variants: set[str] = set()
     g_clean = ascii_fold(given_name).strip().lower()
@@ -150,12 +169,12 @@ def expand_name_variants(
         g_variants.add(g_clean)
         tokens = g_clean.split()
         rufname_prefixes = set(cfg.get("rufname_prefixes", []))
-        if len(tokens) >= 2 and tokens[0] in rufname_prefixes:
-            g_variants.add(tokens[1])
-            g_variants.add(" ".join(tokens[1:]))
+        core_tokens = tokens[1:] if len(tokens) >= 2 and tokens[0] in rufname_prefixes else tokens
+        if core_tokens != tokens:
+            g_variants.add(" ".join(core_tokens))
         for root_name, equivs in cfg.get("given_name_equivalents", {}).items():
             pool = [root_name] + equivs
-            for tok in tokens:
+            for tok in core_tokens:
                 if tok in pool:
                     g_variants.update(pool)
 
@@ -192,12 +211,21 @@ def lookup_historical_jurisdiction(
     return {"query_place": place, "query_year": year, "matches": matches}
 
 
+def _extract_rufname_core(given_name: str, rufname_prefixes: set[str]) -> str:
+    tokens = ascii_fold(given_name).strip().lower().split()
+    if len(tokens) >= 2 and tokens[0] in rufname_prefixes:
+        return " ".join(tokens[1:])
+    return " ".join(tokens)
+
+
 def score_record_pair(
     person_a: dict[str, Any],
     person_b: dict[str, Any],
     ortho_path: Path | None = None,
 ) -> dict[str, Any]:
     """Compute Fellegi-Sunter Bayesian log-odds score and posterior P(Match) with hard veto gates."""
+    cfg = load_orthography(ortho_path)
+    rufname_prefixes = set(cfg.get("rufname_prefixes", []))
     veto_reasons: list[str] = []
     llr = -2.5
     breakdown: dict[str, float] = {"prior": llr}
@@ -207,87 +235,115 @@ def score_record_pair(
     if sex_a in ("M", "F") and sex_b in ("M", "F") and sex_a != sex_b:
         veto_reasons.append(f"Sex mismatch: {sex_a} vs {sex_b}")
 
-    death_a = person_a.get("death_year")
-    event_b = person_b.get("event_year")
-    if isinstance(death_a, int) and isinstance(event_b, int) and event_b > death_a + 1:
-        veto_reasons.append(f"Event year {event_b} occurs after death year {death_a}")
+    # Symmetric post-mortem veto checks
+    for label_p, rec_d, label_e, rec_e in (
+        ("A", person_a, "B", person_b),
+        ("B", person_b, "A", person_a),
+    ):
+        d_yr = rec_d.get("death_year")
+        e_yr = rec_e.get("event_year")
+        b_yr = rec_e.get("birth_year")
+        if _is_int_not_bool(d_yr) and _is_int_not_bool(e_yr) and e_yr > d_yr + 1:
+            veto_reasons.append(f"Person {label_e} event year {e_yr} occurs after Person {label_p} death year {d_yr}")
+        if _is_int_not_bool(d_yr) and _is_int_not_bool(b_yr) and b_yr > d_yr:
+            veto_reasons.append(f"Person {label_e} birth year {b_yr} occurs after Person {label_p} death year {d_yr}")
 
+    # Surname comparison
     s_a = str(person_a.get("surname") or "")
     s_b = str(person_b.get("surname") or "")
     if s_a and s_b:
         exp_a = set(expand_name_variants(s_a, ortho_path=ortho_path)["surname_variants"])
-        if ascii_fold(s_b).lower() in exp_a:
+        sb_fold = ascii_fold(s_b).strip().lower()
+        sb_key = _norm_surname_key(s_b)
+        cp_a, cp_b = cologne_phonetics(s_a), cologne_phonetics(s_b)
+        sx_a, sx_b = russell_soundex(s_a), russell_soundex(s_b)
+        if sb_fold in exp_a or sb_key in exp_a:
             w = 3.2
-        elif cologne_phonetics(s_a) == cologne_phonetics(s_b) or russell_soundex(s_a) == russell_soundex(s_b):
+        elif (cp_a and cp_a == cp_b) or (sx_a and sx_a == sx_b):
             w = 2.4
         else:
-            sim = difflib.SequenceMatcher(None, ascii_fold(s_a).lower(), ascii_fold(s_b).lower()).ratio()
+            sim = difflib.SequenceMatcher(None, _norm_surname_key(s_a), sb_key).ratio()
             w = 1.5 if sim >= 0.80 else (-2.0 if sim < 0.50 else 0.0)
         llr += w
         breakdown["surname"] = w
 
+    # Given name comparison (comparing Rufname core tokens when multi-token German names appear)
     g_a = str(person_a.get("given_name") or "")
     g_b = str(person_b.get("given_name") or "")
+    given_w = 0.0
     if g_a and g_b:
-        g_exp = set(expand_name_variants(s_a or "x", g_a, ortho_path=ortho_path)["given_variants"])
-        gb_low = ascii_fold(g_b).lower()
-        if gb_low == ascii_fold(g_a).lower():
-            w = 2.6
-        elif gb_low in g_exp or any(tok in g_exp for tok in gb_low.split()):
-            w = 1.9
+        core_a = _extract_rufname_core(g_a, rufname_prefixes)
+        core_b = _extract_rufname_core(g_b, rufname_prefixes)
+        g_exp = set(expand_name_variants(s_a or "x", core_a, ortho_path=ortho_path)["given_variants"])
+        if core_b == core_a:
+            given_w = 2.6
+        elif core_b in g_exp or any(tok in g_exp for tok in core_b.split()):
+            given_w = 1.9
         else:
-            sim = difflib.SequenceMatcher(None, ascii_fold(g_a).lower(), gb_low).ratio()
-            w = 1.0 if sim >= 0.75 else -1.5
-        llr += w
-        breakdown["given_name"] = w
+            sim = difflib.SequenceMatcher(None, core_a, core_b).ratio()
+            given_w = 1.0 if sim >= 0.75 else -1.5
+        llr += given_w
+        breakdown["given_name"] = given_w
 
+    # Birth year proximity
     by_a = person_a.get("birth_year")
     by_b = person_b.get("birth_year")
-    if isinstance(by_a, int) and isinstance(by_b, int):
+    birth_w = 0.0
+    if _is_int_not_bool(by_a) and _is_int_not_bool(by_b):
         diff = abs(by_a - by_b)
         if diff == 0:
-            w = 2.2
+            birth_w = 2.2
         elif diff <= 2:
-            w = 1.4
+            birth_w = 1.4
         elif diff <= 5:
-            w = 0.4
+            birth_w = 0.4
         elif diff <= 10:
-            w = -1.2
+            birth_w = -1.2
         else:
-            w = -4.0
-        llr += w
-        breakdown["birth_year"] = w
+            birth_w = -4.0
+        llr += birth_w
+        breakdown["birth_year"] = birth_w
 
+    # Place overlap (ignoring generic administrative stop-words)
     pl_a = ascii_fold(str(person_a.get("place") or "")).lower()
     pl_b = ascii_fold(str(person_b.get("place") or "")).lower()
     if pl_a and pl_b:
-        toks_a = {t for t in re.findall(r"[a-z]+", pl_a) if len(t) > 2}
-        toks_b = {t for t in re.findall(r"[a-z]+", pl_b) if len(t) > 2}
+        toks_a = {t for t in re.findall(r"[a-z]+", pl_a) if len(t) > 2 and t not in PLACE_STOP_WORDS}
+        toks_b = {t for t in re.findall(r"[a-z]+", pl_b) if len(t) > 2 and t not in PLACE_STOP_WORDS}
         overlap = toks_a & toks_b
         w = 2.0 if len(overlap) >= 2 else (1.0 if len(overlap) == 1 else -0.8)
         llr += w
         breakdown["place"] = w
 
+    # FAN-club anchors
     anchors_a = {ascii_fold(str(x)).lower() for x in (person_a.get("fan_anchors") or []) if x}
     anchors_b = {ascii_fold(str(x)).lower() for x in (person_b.get("fan_anchors") or []) if x}
     shared_anchors = sorted(anchors_a & anchors_b)
+    fan_w = 0.0
     if shared_anchors:
-        w = min(4.5, 1.8 * len(shared_anchors))
-        llr += w
-        breakdown["fan_anchors"] = w
+        fan_w = min(4.5, 1.8 * len(shared_anchors))
+        llr += fan_w
+        breakdown["fan_anchors"] = fan_w
 
     if veto_reasons:
         return {
             "decision": "VETO",
             "probability": 0.0,
-            "llr": llr,
+            "llr": round(llr, 4),
             "veto_reasons": veto_reasons,
             "breakdown": breakdown,
             "shared_fan_anchors": shared_anchors,
         }
 
     prob = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, llr))))
-    decision = "AUTO_CANDIDATE" if prob >= 0.90 else ("HUMAN_REVIEW" if prob >= 0.60 else "REJECT")
+    has_corroboration = (given_w > 0) or (birth_w > 0) or (fan_w > 0)
+    if prob >= 0.90 and has_corroboration:
+        decision = "AUTO_CANDIDATE"
+    elif prob >= 0.60:
+        decision = "HUMAN_REVIEW"
+    else:
+        decision = "REJECT"
+
     return {
         "decision": decision,
         "probability": round(prob, 4),

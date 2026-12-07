@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "genealogy-sitter",
   "displayName": "Genealogy Sitter",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Proof-first family tree verification, living-person privacy redaction, GEDCOM 5.5.1 validation, and historical name/county helpers.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

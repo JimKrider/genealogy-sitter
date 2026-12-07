@@ -9,43 +9,43 @@
 1 SEX M
 1 BIRT
 2 DATE 10 MAY 1850
-2 PLAC Montgomery County, Pennsylvania
+2 PLAC Charleston, West Virginia
 1 DEAT
 2 DATE 14 JAN 1920
-2 PLAC Philadelphia, Pennsylvania
-1 NOTE K#1 | Born 1850
+2 PLAC Boston, Massachusetts
+1 NOTE Ahnentafel: K#1 | Born 1850
 1 FAMC @F1@
 0 @I2@ INDI
 1 NAME Samuel /Mercer/
 1 SEX M
 1 BIRT
 2 DATE 2 MAR 1735
-2 PLAC Montgomery County, Pennsylvania
+2 PLAC Boston, Massachusetts
 1 DEAT
 2 DATE 10 JUN 1790
-2 PLAC Montgomery County, Pennsylvania
-1 NOTE K#4 | Should be K#2
+2 PLAC Boston, Massachusetts
+1 NOTE Ahnentafel: K#4 | Should be K#2
 1 FAMS @F1@
 0 @I3@ INDI
 1 NAME Martha /Hayes/
 1 SEX F
 1 BIRT
 2 DATE 12 AUG 1792
-2 PLAC Italy
+2 PLAC Boston, Massachusetts
 1 DEAT
 2 DATE 8 NOV 1875
-2 PLAC Philadelphia, Pennsylvania
-1 NOTE K#3 | Maternal age 58 at Arthur's 1850 birth
+2 PLAC Boston, Massachusetts
+1 NOTE Ahnentafel: K#3 | Maternal age 57 at Arthur's 1850 birth
 1 FAMS @F1@
 0 @I4@ INDI
 1 NAME Sibling /Mercer/
 1 SEX M
 1 BIRT
 2 DATE 24 JUN 1850
-2 PLAC Montgomery County, Pennsylvania
+2 PLAC Boston, Massachusetts
 1 DEAT
 2 DATE 14 JAN 1920
-2 PLAC Philadelphia, Pennsylvania
+2 PLAC Boston, Massachusetts
 1 NOTE 45 days after Arthur
 1 FAMC @F1@
 0 @F1@ FAM
@@ -55,5 +55,5 @@
 1 CHIL @I4@
 1 MARR
 2 DATE 10 AUG 1795
-2 PLAC Montgomery County, Pennsylvania
+2 PLAC Boston, Massachusetts
 0 TRLR

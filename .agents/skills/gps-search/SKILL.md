@@ -9,10 +9,10 @@ Use this skill when hunting brick-wall ancestors, resolving spelling drift, or s
 
 ## 1. Phonetic & Dialect Name Expansion
 
-Generate Russell Soundex, Cologne Phonetics, *Rufname* call-name variants, historical diminutives, and 19th-century cursive OCR confusions from [surname_orthography.json](../../../resources/surname_orthography.json):
+Generate NARA Soundex, Cologne Phonetics, *Rufname* (traditional German call-name) variants, historical diminutives, and cursive OCR confusions from [surname_orthography.json](../../../resources/surname_orthography.json):
 
 ```bash
-python3 scripts/gps_search.py --expand-name "Krider" --given-name "Johann Georg" --dialect german_pa_dutch --json
+python3 scripts/gps_search.py --expand-name "Mueller" --given-name "Johann Friedrich" --dialect german_pa_dutch --json
 ```
 
 ## 2. Historical Jurisdiction Time-Machine
@@ -20,12 +20,12 @@ python3 scripts/gps_search.py --expand-name "Krider" --given-name "Johann Georg"
 Resolve which parent county or state held records on a specific event year:
 
 ```bash
-python3 scripts/gps_search.py --jurisdiction-lookup "Montgomery County, PA" --year 1765 --json
+python3 scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" --year 1840 --json
 ```
 
 ## 3. Fellegi-Sunter Bayesian Record Scoring
 
-Score a candidate pair (`person_a`, `person_b` in JSON) with hard sex and post-mortem `VETO` gates:
+Score a candidate JSON pair (`person_a`, `person_b` with keys `surname`, `given_name`, `sex`, `birth_year`, `death_year`, `event_year`, `place`, `fan_anchors`) with symmetric sex and post-mortem `VETO` gates:
 
 ```bash
 python3 scripts/gps_search.py --score-pair <candidate_pair.json> --json

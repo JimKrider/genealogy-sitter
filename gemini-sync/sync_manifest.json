@@ -14,15 +14,15 @@
       "source_path": "docs/ARCHITECTURE.md",
       "bundle_file": "doc__ARCHITECTURE.md",
       "category": "doc",
-      "source_sha256": "0c7d28bc7ecab9b652b4d58cb43b5e710983085d476b93db2bf62b9683386a4b",
-      "bundle_sha256": "469d5489cdbfd4bb60646d956135149f7faf1ed740676eaca6781e83a32b456b"
+      "source_sha256": "ab691a2d1de6628838ec0873884d83b6e7b64a3026138614505f15ba50eb572b",
+      "bundle_sha256": "748fd428f5e9ae319f3604fa13accbeccc44f957f5e469dac495d19867102a16"
     },
     {
       "source_path": "agents/gps-auditor.md",
       "bundle_file": "agent__gps-auditor.md",
       "category": "agent",
-      "source_sha256": "f50c74960d006305c2866b497cc5bbee608d3237e2e4f8555e04b5d40e8dc4cf",
-      "bundle_sha256": "f36d822ca777b62a81c1e455874e48dfff3d87114721624260931a3857c883d4"
+      "source_sha256": "25a77f99b12a95f64bc422aae13a2131452d7981dec75560b6de7f645d610f07",
+      "bundle_sha256": "94cdfad9e6bdacbbc3b3e23ef3879cae7e67c217d2b89d3f6bfd9b6e23532d26"
     },
     {
       "source_path": "agents/gps-privacy.md",
@@ -35,29 +35,29 @@
       "source_path": "skills/gps-audit/SKILL.md",
       "bundle_file": "skill__gps-audit.md",
       "category": "skill",
-      "source_sha256": "8501bb50746f78175af2bbd0acb1d697eca4b11063dd2fc9f6393c4497965ca5",
-      "bundle_sha256": "58475d16b565f41e6e5b8903695f4853fdb4c4eee0908fa74b0b395faa94bddf"
+      "source_sha256": "41a3e865f5ad287f4709083994e663f5f9773925b2859338808435fa1acba1aa",
+      "bundle_sha256": "c3628120a5ad96520218eef73326eb47058fb2b2a9788ac7799db693d460b5fc"
     },
     {
       "source_path": "skills/gps-redact/SKILL.md",
       "bundle_file": "skill__gps-redact.md",
       "category": "skill",
-      "source_sha256": "6a4c87f43068b73bceaa2152175be473c3dbeb12588e843b40506f66eddbb50f",
-      "bundle_sha256": "a56fd2f4213eddb4f10b7644a46ea5050ad908d94d9143a89cba89a6b55783a9"
+      "source_sha256": "41d0034f0ef1b4f741742659ea96e74ed17323b3a61da287c07daefb2a128d99",
+      "bundle_sha256": "b9679adc0594939dd8ab8dbef09b4f7830b71644cd86220fd04cc7ca1f395ce8"
     },
     {
       "source_path": "skills/gps-search/SKILL.md",
       "bundle_file": "skill__gps-search.md",
       "category": "skill",
-      "source_sha256": "41f522f7d833af1f7eabf94142b8829a35125791b8db4f2e5158fa7679ffba94",
-      "bundle_sha256": "3118769a5b2c80ecd5b344127d9480d18a1523fba5d2f03b1fee9fd5fce1da30"
+      "source_sha256": "b2b8ec7f484c251d9fb314d9e5d7dedbdcda5ccb18ca2f9136d4395489ef4e25",
+      "bundle_sha256": "4fca6a61d7a4bc24a9a51669a947e9fb15dc261d4d50d19e7754aae0ea7896bb"
     },
     {
       "source_path": "resources/standards/gps-standard.md",
       "bundle_file": "standard__gps-standard.md",
       "category": "standard",
-      "source_sha256": "280589d8308f60e6ceee89c9b7d87ad06540231ac4c5726803684c6716a98e68",
-      "bundle_sha256": "5acdabf8fa14c645371fca6e2258064c3d01127d6016fd7bf0bf5d5b3f869ba6"
+      "source_sha256": "8f1a7175e7f0fddaa3a6341aa5652ca4c90e6eabb3362114b9b2930005477e4c",
+      "bundle_sha256": "4ad323d26bad3d2ee372861acfe370075223c717961974fcd9ad5a7614ef5392"
     }
   ]
 }

@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,7 +36,10 @@ class TestGpsGate(unittest.TestCase):
             "SEX_ROLE_MISMATCH",
             "AHNENTAFEL_PARITY",
             "POSTHUMOUS_MARRIAGE",
+            "UNDERAGE_MARRIAGE",
             "MATERNAL_AGE_BOUND",
+            "PATERNAL_AGE_BOUND",
+            "POSTHUMOUS_PATERNAL_BIRTH",
             "IMPOSSIBLE_SIBLING_SPACING",
             "JURISDICTION_ANACHRONISM",
             "CROWD_TREE_HIGH_CONFIDENCE",
@@ -56,6 +60,23 @@ class TestGpsGate(unittest.TestCase):
         self.assertIn("POSTHUMOUS_MARRIAGE", codes)
         self.assertIn("IMPOSSIBLE_SIBLING_SPACING", codes)
         self.assertIn("JURISDICTION_ANACHRONISM", codes)
+
+    def test_regression_k_parser_date_bounds_and_secondary_leak(self) -> None:
+        self.assertEqual(gps_gate.parse_k_numbers("K#2 (born 1812)"), ([2], False))
+        self.assertEqual(gps_gate.parse_k_numbers(True), ([], False))
+        self.assertEqual(gps_gate.parse_date_info("~ 1850-05-10")[2], "APPROX")
+        self.assertEqual(gps_gate.parse_date_info("12 FEB 1731/32")[1], 1732)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "leak.json"
+            p.write_text(
+                '{"nodes": [{"id": "P1", "name": "Living Example", "is_living": true}], '
+                '"families": [{"id": "F1", "notes": "Born 1995-03-10"}]}',
+                encoding="utf-8",
+            )
+            res = gps_gate.run_audit(graph_path=p, public_mode=True)
+            codes = {f["code"] for f in res["findings"]}
+            self.assertIn("LIVING_SECONDARY_SURFACE_LEAK", codes)
 
 
 if __name__ == "__main__":

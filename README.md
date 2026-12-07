@@ -22,11 +22,11 @@
 
 | Suite | Defect Class | Examples |
 | :--- | :--- | :--- |
-| **Kinship & Ahnentafel** | Broken lineage math and roles | `K#None`, `father != 2 * K`, `WIFE` marked male, ancestor cycles, `> 2` bio parents |
-| **Biological Physics** | Impossible life timelines | Posthumous marriages, births `> 280` days after father's death, siblings `< 240` days apart, maternal age `> 50` |
-| **Historical Geography** | Anachronistic place names | Citing `Montgomery County, PA` before `1784` or `Italy` before `1861` |
-| **GPS Evidence** | Overstated confidence | `High` confidence backed only by `WikiTree` / `FamilySearch` / `Ancestry` trees, or note-vs-field year clashes |
-| **Living Privacy** | Public PII leaks | Living birth dates leaked in `families[]` or `notes`, SSN patterns, raw `IMG_XXXX.HEIC` EXIF filenames |
+| **Kinship & Ahnentafel** | Broken lineage math and roles | `K#None`, `father != 2 * K` (Ahnentafel numbering), `HUSB` / `WIFE` sex mismatch, ancestor cycles, `> 2` bio parents |
+| **Biological Physics** | Impossible life timelines | Posthumous marriages, births `> 280` days after father's death, non-twin siblings `< 240` days apart, maternal age `< 14` or `> 50`, lifespan `> 110` |
+| **Historical Geography** | Anachronistic place names | Citing `West Virginia` before `1863` (when it was `Virginia`) or `Bronx County, NY` before `1914` |
+| **GPS Evidence** | Overstated confidence | `High` confidence with zero sources or backed only by `WikiTree` / `FamilySearch Family Tree` / `Ancestry Member Trees` / `Geni`, or note-vs-field clashes |
+| **Living Privacy (`--public-mode`)** | Public PII leaks | Living birth dates leaked in `families[]` or `notes`, SSN patterns, raw `IMG_XXXX` / `.HEIC` / `.AAE` EXIF filenames |
 
 ---
 
@@ -34,9 +34,9 @@
 
 | Command | Script | Purpose |
 | :--- | :--- | :--- |
-| **`/gps-audit`** | `scripts/gps_gate.py` | Audit `.ged` or `.json` trees across all 5 deterministic GPS suites |
-| **`/gps-redact`** | `scripts/gps_gedcom.py` | Export living-redacted GEDCOM 5.5.1 and sweep public JSON with `--public-mode` |
-| **`/gps-search`** | `scripts/gps_search.py` | Expand dialect surname spellings, check county formation dates, and score candidate pairs |
+| **`/gps-audit`** | `scripts/gps_gate.py` | Audit `.ged` or `.json` trees across all deterministic GPS suites |
+| **`/gps-redact`** | `scripts/gps_gedcom.py` & `scripts/gps_gate.py` | Export living-redacted GEDCOM 5.5.1 and sweep public JSON with `--public-mode` |
+| **`/gps-search`** | `scripts/gps_search.py` | Expand dialect surname spellings, check county/state formation dates, and score candidate pairs |
 
 ---
 
@@ -55,19 +55,20 @@ python3 scripts/gps_gate.py --input examples/clean_family_tree.ged --strict
 python3 scripts/gps_gate.py --input examples/flawed_family_graph.json --public-mode --strict
 
 # 3. Export a living-redacted GEDCOM 5.5.1 and validate it:
-python3 scripts/gps_gedcom.py --json-to-ged --input examples/flawed_family_graph.json --output /tmp/public.ged --redact-living
-python3 scripts/gps_gedcom.py --validate --input /tmp/public.ged --strict
+python3 scripts/gps_gedcom.py --json-to-ged --input examples/flawed_family_graph.json --output public_export.ged --redact-living
+python3 scripts/gps_gedcom.py --validate --input public_export.ged --strict
 
-# 4. Expand historical name variants or look up a county formation year:
-python3 scripts/gps_search.py --expand-name "Krider" --given-name "Johann Georg" --dialect german_pa_dutch --json
-python3 scripts/gps_search.py --jurisdiction-lookup "Montgomery County, PA" --year 1765 --json
+# 4. Expand historical name variants or look up a jurisdiction formation year:
+python3 scripts/gps_search.py --expand-name "Mueller" --given-name "Johann Friedrich" --dialect german_pa_dutch --json
+python3 scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" --year 1840 --json
 ```
 
 ---
 
 ## Install
 
-- **Antigravity IDE / Cloud**: `agy plugin install https://github.com/JimKrider/genealogy-sitter` (or attach `JimKrider/genealogy-sitter` in Cloud Resources).
+- **Antigravity IDE (Local)**: `git clone https://github.com/JimKrider/genealogy-sitter.git ~/.gemini/config/plugins/genealogy-sitter` (or `agy plugin install https://github.com/JimKrider/genealogy-sitter`).
+- **Antigravity Cloud**: Attach **`JimKrider/genealogy-sitter`** under **Project Settings > Resources > Add Resource > GitHub**.
 - **Gemini CLI**: `gemini extensions install https://github.com/JimKrider/genealogy-sitter`.
 - **Gemini Web / Gems / NotebookLM**: Upload the flat `gemini-sync/` folder.
 - **Claude Code / Cursor**: Clone the repo and point your agent at `skills/*/SKILL.md` and `agents/*.md`.

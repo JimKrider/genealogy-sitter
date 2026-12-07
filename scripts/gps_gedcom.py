@@ -2,10 +2,10 @@
 """Genealogy Sitter GEDCOM 5.5.1 Converter, Validator, and Living Redactor.
 
 Zero-dependency Python 3.9+ CLI (stdlib only) supporting:
-  --validate       Validate GEDCOM 5.5.1 syntax, UTF-8 encoding, XREFs, and CONC/CONT limits.
+  --validate       Validate GEDCOM 5.5.1 syntax, UTF-8 encoding, XREFs, and 255-byte line limits.
   --json-to-ged    Convert a lineage JSON graph (nodes/edges or individuals/families) to GEDCOM 5.5.1.
   --ged-to-json    Parse a GEDCOM 5.5.1 file into normalized JSON (individuals + families).
-  --redact-living  Scrub living individuals across INDI, FAM, NOTE, and OBJE records.
+  --redact-living  Scrub living individuals across INDI, FAM, and NOTE records (supports .json and .ged).
 """
 
 from __future__ import annotations
@@ -18,8 +18,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-MAX_GEDCOM_LINE_BYTES = 255
+# Reserve 2 bytes for CRLF terminator so physical lines never exceed 255 bytes per GEDCOM 5.5.1.
+MAX_GEDCOM_LINE_BYTES = 253
 LIVING_AGE_THRESHOLD = 110
+
+SSN_RE = re.compile(r"(?<![A-Za-z0-9-])\b\d{3}-\d{2}-\d{4}\b(?![A-Za-z0-9-])")
+EXIF_FILENAME_RE = re.compile(
+    r"\b(?:IMG|DSC|DCIM|PXL|MVIMG)[_-]?\d{3,6}(?:\.[A-Za-z0-9]{2,5})?|\.(?:HEIC|AAE|XMP)\b",
+    re.IGNORECASE,
+)
 
 MONTH_MAP = {
     "01": "JAN", "1": "JAN", "jan": "JAN", "january": "JAN",
@@ -110,11 +117,11 @@ def split_utf8_gedcom_lines(level: int, tag: str, value: str, max_bytes: int = M
         while remaining:
             if first_chunk:
                 line_prefix = prefix
-                avail = max(16, max_bytes - prefix_bytes)
+                avail = max(1, max_bytes - prefix_bytes)
                 first_chunk = False
             else:
                 line_prefix = f"{level + 1} CONC "
-                avail = max(16, max_bytes - len(line_prefix.encode("utf-8")))
+                avail = max(1, max_bytes - len(line_prefix.encode("utf-8")))
 
             chunk_chars: list[str] = []
             used_bytes = 0
@@ -151,7 +158,7 @@ def is_person_living(person: dict[str, Any], current_year: int | None = None) ->
     if status == "living":
         return True
     name = str(person.get("name", "")).strip().lower()
-    if name.startswith("living "):
+    if name == "living" or name.startswith("living "):
         return True
     death_date = person.get("death_date") or person.get("death") or ""
     death_place = person.get("death_place") or ""
@@ -164,8 +171,19 @@ def is_person_living(person: dict[str, Any], current_year: int | None = None) ->
     return False
 
 
+def _extract_explicit_ahnentafel(note_text: str) -> str | None:
+    """Extract Ahnentafel K# tokens only from explicit 'Ahnentafel:' labels or leading K# markers."""
+    trimmed = note_text.strip()
+    if trimmed.startswith("Ahnentafel:") or re.match(r"^K#(?:\d+|None)\b", trimmed):
+        head = trimmed.split("|", 1)[0]
+        tokens = re.findall(r"\bK#(?:\d+|None)\b", head)
+        if tokens:
+            return ", ".join(tokens)
+    return None
+
+
 def parse_gedcom(text: str) -> dict[str, Any]:
-    """Parse GEDCOM 5.5.1/7.0 text into normalized individuals, families, sources, and raw line diagnostics."""
+    """Parse GEDCOM 5.5.1/7.0 text into normalized individuals, families, and sources."""
     individuals: dict[str, dict[str, Any]] = {}
     families: dict[str, dict[str, Any]] = {}
     sources: dict[str, dict[str, Any]] = {}
@@ -174,12 +192,15 @@ def parse_gedcom(text: str) -> dict[str, Any]:
     current_record_type: str | None = None
     current_id: str | None = None
     current_subtag: str | None = None
-    last_text_target: tuple[dict[str, Any], str] | None = None
+    last_famc_xref: str | None = None
 
-    for lineno, raw_line in enumerate(text.splitlines(), start=1):
-        if len(raw_line.encode("utf-8")) > MAX_GEDCOM_LINE_BYTES:
-            line_errors.append(f"Line {lineno} exceeds {MAX_GEDCOM_LINE_BYTES} UTF-8 bytes")
-        stripped = raw_line.strip()
+    for lineno, raw_line in enumerate(text.splitlines(keepends=True), start=1):
+        body = raw_line.rstrip("\r\n")
+        if len(body.encode("utf-8")) > MAX_GEDCOM_LINE_BYTES:
+            line_errors.append(
+                f"Line {lineno} body exceeds {MAX_GEDCOM_LINE_BYTES} UTF-8 bytes (exceeds 255-byte GEDCOM 5.5.1 physical limit)"
+            )
+        stripped = body.strip()
         if not stripped:
             continue
         m = re.match(r"^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z0-9_]+)(?:\s(.*))?$", stripped)
@@ -194,7 +215,7 @@ def parse_gedcom(text: str) -> dict[str, Any]:
 
         if level == 0:
             current_subtag = None
-            last_text_target = None
+            last_famc_xref = None
             if xref and tag == "INDI":
                 current_record_type = "INDI"
                 current_id = xref
@@ -212,6 +233,7 @@ def parse_gedcom(text: str) -> dict[str, Any]:
                     "burial_place": "",
                     "fams": [],
                     "famc": [],
+                    "famc_pedi": {},
                     "sources": [],
                     "notes": [],
                     "objects": [],
@@ -246,7 +268,6 @@ def parse_gedcom(text: str) -> dict[str, Any]:
             ind = individuals[current_id]
             if level == 1:
                 current_subtag = tag
-                last_text_target = None
                 if tag == "NAME":
                     clean_name = val.replace("/", "").strip()
                     ind["name"] = re.sub(r"\s+", " ", clean_name)
@@ -259,17 +280,17 @@ def parse_gedcom(text: str) -> dict[str, Any]:
                 elif tag == "FAMS":
                     ind["fams"].append(val.strip())
                 elif tag == "FAMC":
-                    ind["famc"].append(val.strip())
+                    fx = val.strip()
+                    ind["famc"].append(fx)
+                    last_famc_xref = fx
                 elif tag == "SOUR":
                     ind["sources"].append(val.strip())
                 elif tag == "OBJE":
                     ind["objects"].append(val.strip())
                 elif tag == "NOTE":
                     ind["notes"].append(val)
-                    last_text_target = (ind, "notes")
-                    km = re.search(r"\bK#(\d+|None)\b", val)
-                    if km:
-                        ind["ahnentafel"] = km.group(0)
+                    if ind["ahnentafel"] is None:
+                        ind["ahnentafel"] = _extract_explicit_ahnentafel(val)
             elif level == 2:
                 if current_subtag == "BIRT":
                     if tag == "DATE":
@@ -290,12 +311,13 @@ def parse_gedcom(text: str) -> dict[str, Any]:
                         ind["burial_date"] = val
                     elif tag == "PLAC":
                         ind["burial_place"] = val
+                elif current_subtag == "FAMC" and tag == "PEDI" and last_famc_xref:
+                    ind["famc_pedi"][last_famc_xref] = val.strip().lower()
                 elif current_subtag == "NOTE" and tag in ("CONC", "CONT") and ind["notes"]:
                     sep = "\n" if tag == "CONT" else ""
                     ind["notes"][-1] = ind["notes"][-1] + sep + val
-                    km = re.search(r"\bK#(\d+|None)\b", ind["notes"][-1])
-                    if km:
-                        ind["ahnentafel"] = km.group(0)
+                    if ind["ahnentafel"] is None:
+                        ind["ahnentafel"] = _extract_explicit_ahnentafel(ind["notes"][-1])
                 elif current_subtag == "NAME":
                     if tag == "GIVN":
                         ind["given_name"] = val
@@ -342,6 +364,12 @@ def parse_gedcom(text: str) -> dict[str, Any]:
                 sep = "\n" if tag == "CONT" else ""
                 src["title"] = src["title"] + sep + val
 
+    # Propagate 2 PEDI non-biological flags onto families per child
+    for iid, ind in individuals.items():
+        for fx, pedi in ind.get("famc_pedi", {}).items():
+            if fx in families and pedi and pedi not in ("birth", "biological"):
+                families[fx].setdefault("child_pedigrees", {})[iid] = pedi
+
     return {
         "individuals": individuals,
         "families": families,
@@ -366,11 +394,15 @@ def validate_gedcom_text(text: str) -> dict[str, Any]:
 
     ind_ids = set(parsed["individuals"].keys())
     fam_ids = set(parsed["families"].keys())
+    sour_ids = set(parsed["sources"].keys())
 
     for iid, ind in parsed["individuals"].items():
         for fam_ref in ind["fams"] + ind["famc"]:
             if fam_ref not in fam_ids:
                 errors.append(f"INDI {iid} references missing FAM {fam_ref}")
+        for sref in ind["sources"]:
+            if sref.startswith("@") and sref.endswith("@") and sref not in sour_ids:
+                errors.append(f"INDI {iid} references missing SOUR {sref}")
     for fid, fam in parsed["families"].items():
         for role_label, ref in (("HUSB", fam["husb"]), ("WIFE", fam["wife"])):
             if ref and ref not in ind_ids:
@@ -378,12 +410,15 @@ def validate_gedcom_text(text: str) -> dict[str, Any]:
         for child_ref in fam["children"]:
             if child_ref not in ind_ids:
                 errors.append(f"FAM {fid} CHIL references missing INDI {child_ref}")
+        for sref in fam["sources"]:
+            if sref.startswith("@") and sref.endswith("@") and sref not in sour_ids:
+                errors.append(f"FAM {fid} references missing SOUR {sref}")
 
     return {
         "ok": len(errors) == 0,
         "individuals_count": len(ind_ids),
         "families_count": len(fam_ids),
-        "sources_count": len(parsed["sources"]),
+        "sources_count": len(sour_ids),
         "errors": errors,
         "warnings": warnings,
     }
@@ -405,7 +440,7 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
     families: list[dict[str, Any]] = []
     raw_fams = data.get("families")
     if isinstance(raw_fams, list) and raw_fams:
-        for idx, fam in enumerate(raw_fams):
+        for fam in raw_fams:
             if isinstance(fam, dict):
                 families.append(dict(fam))
     elif isinstance(raw_fams, dict):
@@ -426,9 +461,17 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
                 continue
             if etype in ("spouse", "marriage", "married", "partner"):
                 pair = tuple(sorted((src, tgt)))
+                sex_0 = str(nodes_map.get(pair[0], {}).get("sex", "")).upper()
+                sex_1 = str(nodes_map.get(pair[1], {}).get("sex", "")).upper()
+                if sex_0 == "F" and sex_1 != "F":
+                    husb_id, wife_id = pair[1], pair[0]
+                elif sex_1 == "M" and sex_0 != "M":
+                    husb_id, wife_id = pair[1], pair[0]
+                else:
+                    husb_id, wife_id = pair[0], pair[1]
                 spouse_pairs.setdefault(pair, {
-                    "husb": pair[0],
-                    "wife": pair[1],
+                    "husb": husb_id,
+                    "wife": wife_id,
                     "children": [],
                     "marriage_date": edge.get("marriage_date", ""),
                     "marriage_place": edge.get("marriage_place", ""),
@@ -465,6 +508,15 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
     return nodes_map, families
 
 
+def _scrub_sensitive_note(note_text: str, living_names: list[str]) -> str:
+    cleaned = SSN_RE.sub("[REDACTED-ID]", note_text)
+    cleaned = EXIF_FILENAME_RE.sub("[REDACTED-FILE]", cleaned)
+    for lname in living_names:
+        if lname:
+            cleaned = re.sub(re.escape(lname), "Living", cleaned, flags=re.IGNORECASE)
+    return cleaned
+
+
 def json_to_gedcom(
     data: dict[str, Any],
     *,
@@ -483,6 +535,11 @@ def json_to_gedcom(
     kept_ids = set(nodes_map.keys())
     xref_by_id = {nid: f"@I{idx + 1}@" for idx, nid in enumerate(sorted(kept_ids))}
     living_ids = {nid for nid, n in nodes_map.items() if is_person_living(n)}
+    living_names = [
+        str(nodes_map[nid].get("name") or "").strip()
+        for nid in living_ids
+        if str(nodes_map[nid].get("name") or "").strip()
+    ]
 
     fam_records: list[dict[str, Any]] = []
     fams_by_person: dict[str, list[str]] = {nid: [] for nid in kept_ids}
@@ -540,7 +597,6 @@ def json_to_gedcom(
             given = " ".join(parts[:-1]) if len(parts) > 1 else full_name
 
         if redact_living and is_living:
-            given = "Living"
             ged_name = f"Living /{surname}/" if surname else "Living"
         else:
             ged_name = f"{given} /{surname}/".strip() if surname else (full_name or nid)
@@ -570,11 +626,29 @@ def json_to_gedcom(
                 if d_plac:
                     lines.extend(split_utf8_gedcom_lines(2, "PLAC", d_plac))
 
+            bur_date = normalize_gedcom_date(node.get("burial_date"))
+            bur_plac = str(node.get("burial_place") or "").strip()
+            if bur_date or bur_plac:
+                lines.append("1 BURI")
+                if bur_date:
+                    lines.extend(split_utf8_gedcom_lines(2, "DATE", bur_date))
+                if bur_plac:
+                    lines.extend(split_utf8_gedcom_lines(2, "PLAC", bur_plac))
+
+            for src_item in node.get("sources") or []:
+                s_txt = str(src_item).strip()
+                if s_txt:
+                    lines.extend(split_utf8_gedcom_lines(1, "SOUR", s_txt))
+
             note_parts: list[str] = []
             if node.get("ahnentafel"):
                 note_parts.append(f"Ahnentafel: {node['ahnentafel']}")
-            if node.get("notes"):
-                note_parts.append(str(node["notes"]))
+            raw_notes = node.get("notes")
+            if isinstance(raw_notes, list):
+                raw_notes = "\n".join(str(x) for x in raw_notes if x)
+            if raw_notes:
+                n_str = _scrub_sensitive_note(str(raw_notes), living_names) if redact_living else str(raw_notes)
+                note_parts.append(n_str)
             if note_parts:
                 lines.extend(split_utf8_gedcom_lines(1, "NOTE", " | ".join(note_parts)))
 
@@ -601,6 +675,12 @@ def json_to_gedcom(
                     lines.extend(split_utf8_gedcom_lines(2, "DATE", m_date))
                 if m_plac:
                     lines.extend(split_utf8_gedcom_lines(2, "PLAC", m_plac))
+            f_notes = fam.get("notes")
+            if isinstance(f_notes, list):
+                f_notes = "\n".join(str(x) for x in f_notes if x)
+            if f_notes:
+                fn_str = _scrub_sensitive_note(str(f_notes), living_names) if redact_living else str(f_notes)
+                lines.extend(split_utf8_gedcom_lines(1, "NOTE", fn_str))
 
     lines.append("0 TRLR")
     return "\n".join(lines) + "\n"
@@ -652,8 +732,15 @@ def main(argv: list[str] | None = None) -> int:
             print(out_str)
         return 0
 
-    if args.json_to_ged:
-        data = json.loads(in_path.read_text(encoding="utf-8"))
+    if args.json_to_ged or args.redact_living:
+        if in_path.suffix.lower() == ".ged":
+            parsed = parse_gedcom(in_path.read_text(encoding="utf-8", errors="replace"))
+            data: dict[str, Any] = {
+                "individuals": list(parsed["individuals"].values()),
+                "families": list(parsed["families"].values()),
+            }
+        else:
+            data = json.loads(in_path.read_text(encoding="utf-8"))
         ged_text = json_to_gedcom(
             data,
             direct_only=args.direct_only,
