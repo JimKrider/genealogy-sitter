@@ -36,6 +36,14 @@ class TestSearch(unittest.TestCase):
         self.assertEqual(gs.lookup_historical_jurisdiction("Dublin, Ireland", 1750)["matches"], [])
         self.assertEqual(gs.lookup_historical_jurisdiction("Bronx, New York", 1905)["matches"], [])
 
+        # Expanded historical jurisdictions (Canada, PA, German Empire)
+        ont = gs.lookup_historical_jurisdiction("Toronto, Ontario", 1850)
+        self.assertTrue(any(m["anachronistic"] and "Canada West" in m["recommended_archive_jurisdiction"] for m in ont["matches"]))
+        mont = gs.lookup_historical_jurisdiction("Montgomery County, PA", 1775)
+        self.assertTrue(any(m["anachronistic"] and "Philadelphia" in m["recommended_archive_jurisdiction"] for m in mont["matches"]))
+        ger = gs.lookup_historical_jurisdiction("Berlin, German Empire", 1840)
+        self.assertTrue(any(m["anachronistic"] for m in ger["matches"]))
+
     def test_fellegi_sunter_match_veto_and_guards(self) -> None:
         match_res = gs.score_record_pair(
             {"surname": "Mueller", "given_name": "Johann Friedrich", "sex": "M", "birth_year": 1820, "place": "Albemarle County, Virginia", "fan_anchors": ["Clara Bennett"]},

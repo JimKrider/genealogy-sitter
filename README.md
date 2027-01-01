@@ -25,8 +25,9 @@
 | **Kinship & Ahnentafel** | Broken lineage math and roles | `K#None`, `father != 2 * K` (Ahnentafel numbering), `HUSB` / `WIFE` sex mismatch, ancestor cycles, `> 2` bio parents |
 | **Biological Physics** | Impossible life timelines | Posthumous marriages, births `> 280` days after father's death, non-twin siblings `< 240` days apart, maternal age `< 14` or `> 50`, lifespan `> 110` |
 | **Historical Geography** | Anachronistic place names | Citing `West Virginia` before `1863` (when it was `Virginia`) or `Bronx County, NY` before `1914` |
-| **GPS Evidence** | Overstated confidence | `High` confidence with zero sources or backed only by `WikiTree` / `FamilySearch Family Tree` / `Ancestry Member Trees` / `Geni`, or note-vs-field clashes |
-| **Living Privacy (`--public-mode`)** | Public PII leaks | Living birth dates leaked in `families[]` or `notes`, SSN patterns, raw `IMG_XXXX` / `.HEIC` / `.AAE` EXIF filenames |
+| **GPS Evidence** | Overstated confidence & over-linked sources | `High` confidence with zero sources or backed only by crowd trees, source-link timeline mismatches (`--sources-catalog`), or subject note-vs-field clashes |
+| **Living Privacy (`--public-mode`)** | Public PII leaks & broken exports | Living birth dates leaked in `families[]` or `notes`, SSN patterns, raw `IMG_XXXX` / `.HEIC` / `.AAE` EXIF filenames, or disconnected `0 FAM` GEDCOM exports |
+| **Run Telemetry** | Unlogged verification runs | Automatic offline-first JSONL ledger (`.genealogy-sitter/runs.jsonl`) with optional Google Sheet / webhook sync via `scripts/gps_telemetry.py` |
 
 ---
 
@@ -61,6 +62,9 @@ python3 scripts/gps_gedcom.py --validate --input public_export.ged --strict
 # 4. Expand historical name variants or look up a jurisdiction formation year:
 python3 scripts/gps_search.py --expand-name "Mueller" --given-name "Johann Friedrich" --dialect german_pa_dutch --json
 python3 scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" --year 1840 --json
+
+# 5. Inspect logged runs across audits, exports, and searches:
+python3 scripts/gps_telemetry.py --summary
 ```
 
 ---

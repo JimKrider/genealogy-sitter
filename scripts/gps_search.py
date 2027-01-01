@@ -21,6 +21,10 @@ from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import gps_telemetry  # noqa: E402
 DEFAULT_ORTHO_PATH = REPO_ROOT / "resources" / "surname_orthography.json"
 DEFAULT_JURISDICTIONS_PATH = REPO_ROOT / "resources" / "jurisdictions.json"
 
@@ -366,21 +370,52 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jurisdictions", help="Optional custom jurisdictions.json path")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     parser.add_argument("--out", help="Optional output file path")
+    parser.add_argument("--no-log", action="store_true", help="Disable automatic telemetry ledger logging")
+    parser.add_argument("--ledger", help="Optional override path for runs.jsonl ledger")
     args = parser.parse_args(argv)
 
     ortho_p = Path(args.orthography_config) if args.orthography_config else None
     jur_p = Path(args.jurisdictions) if args.jurisdictions else None
+    ledger_p = Path(args.ledger) if args.ledger else None
 
     if args.expand_name:
         result: Any = expand_name_variants(args.expand_name, args.given_name, args.dialect, ortho_p)
+        gps_telemetry.record_run(
+            tool="gps_search",
+            action="expand_name",
+            target=f"dialect={args.dialect}",
+            status="OK",
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
     elif args.jurisdiction_lookup:
         if args.year is None:
             print("--year is required with --jurisdiction-lookup", file=sys.stderr)
             return 2
         result = lookup_historical_jurisdiction(args.jurisdiction_lookup, args.year, jur_p)
+        anach = sum(1 for m in result.get("matches", []) if m.get("anachronistic"))
+        gps_telemetry.record_run(
+            tool="gps_search",
+            action="jurisdiction_lookup",
+            target=f"{args.jurisdiction_lookup} ({args.year})",
+            status="WARN" if anach else "OK",
+            majors=anach,
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
     elif args.score_pair:
-        pair_data = json.loads(Path(args.score_pair).read_text(encoding="utf-8"))
+        pair_p = Path(args.score_pair)
+        pair_data = json.loads(pair_p.read_text(encoding="utf-8"))
         result = score_record_pair(pair_data["person_a"], pair_data["person_b"], ortho_p)
+        gps_telemetry.record_run(
+            tool="gps_search",
+            action="score_pair",
+            target=pair_p.name,
+            target_path=pair_p,
+            status=str(result.get("decision") or "OK"),
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
     else:
         parser.print_help()
         return 2

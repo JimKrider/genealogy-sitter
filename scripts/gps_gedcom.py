@@ -18,6 +18,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import gps_telemetry  # noqa: E402
+
 # Reserve 2 bytes for CRLF terminator so physical lines never exceed 255 bytes per GEDCOM 5.5.1.
 MAX_GEDCOM_LINE_BYTES = 253
 LIVING_AGE_THRESHOLD = 110
@@ -378,6 +384,16 @@ def parse_gedcom(text: str) -> dict[str, Any]:
     }
 
 
+def normalize_sex(raw: Any) -> str:
+    """Normalize sex labels ('Male', 'Female', 'M', 'F', etc.) to GEDCOM 'M', 'F', or 'U'."""
+    val = str(raw or "").strip().upper()
+    if val in ("M", "MALE", "MAN", "BOY"):
+        return "M"
+    if val in ("F", "FEMALE", "WOMAN", "GIRL"):
+        return "F"
+    return "U"
+
+
 def validate_gedcom_text(text: str) -> dict[str, Any]:
     """Validate structural GEDCOM 5.5.1 rules (HEAD, TRLR, XREFs, line lengths)."""
     parsed = parse_gedcom(text)
@@ -414,6 +430,11 @@ def validate_gedcom_text(text: str) -> dict[str, Any]:
             if sref.startswith("@") and sref.endswith("@") and sref not in sour_ids:
                 errors.append(f"FAM {fid} references missing SOUR {sref}")
 
+    if len(ind_ids) > 10 and len(fam_ids) == 0:
+        warnings.append(
+            f"GEDCOM contains {len(ind_ids)} individuals but 0 FAM family records (disconnected tree)"
+        )
+
     return {
         "ok": len(errors) == 0,
         "individuals_count": len(ind_ids),
@@ -446,23 +467,30 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
     elif isinstance(raw_fams, dict):
         families.extend(dict(v) for v in raw_fams.values() if isinstance(v, dict))
 
-    if not families and isinstance(data.get("edges"), list):
+    has_relational_fams = any(
+        fam.get("husb") or fam.get("wife") or fam.get("children")
+        for fam in families
+    )
+    if not has_relational_fams and isinstance(data.get("edges"), list) and data["edges"]:
+        families = []
         parent_pairs: dict[tuple[str, str], dict[str, Any]] = {}
         spouse_pairs: dict[tuple[str, str], dict[str, Any]] = {}
         child_parents: dict[str, dict[str, str]] = {}
+        child_pedigrees_map: dict[str, dict[str, str]] = {}
 
         for edge in data["edges"]:
             if not isinstance(edge, dict):
                 continue
-            etype = str(edge.get("type") or edge.get("relationship") or "").lower()
+            raw_etype = str(edge.get("type") or edge.get("relationship") or "").lower()
+            etype = re.sub(r"[\s_-]+", "", raw_etype)
             src = str(edge.get("source") or edge.get("from") or "")
             tgt = str(edge.get("target") or edge.get("to") or "")
             if not src or not tgt:
                 continue
-            if etype in ("spouse", "marriage", "married", "partner"):
+            if etype in ("spouse", "marriage", "married", "partner", "couple"):
                 pair = tuple(sorted((src, tgt)))
-                sex_0 = str(nodes_map.get(pair[0], {}).get("sex", "")).upper()
-                sex_1 = str(nodes_map.get(pair[1], {}).get("sex", "")).upper()
+                sex_0 = normalize_sex(nodes_map.get(pair[0], {}).get("sex"))
+                sex_1 = normalize_sex(nodes_map.get(pair[1], {}).get("sex"))
                 if sex_0 == "F" and sex_1 != "F":
                     husb_id, wife_id = pair[1], pair[0]
                 elif sex_1 == "M" and sex_0 != "M":
@@ -477,10 +505,17 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
                     "marriage_place": edge.get("marriage_place", ""),
                     "notes": edge.get("notes", ""),
                 })
-            elif etype in ("parent", "father", "mother", "parent-child"):
-                p_sex = str(nodes_map.get(src, {}).get("sex", "")).upper()
+            elif etype in ("parent", "father", "mother", "parentchild"):
+                p_sex = normalize_sex(nodes_map.get(src, {}).get("sex"))
                 slot = "mother" if etype == "mother" or p_sex == "F" else "father"
+                if slot in child_parents.get(tgt, {}) and child_parents[tgt][slot] != src:
+                    alt_slot = "mother" if slot == "father" else "father"
+                    if alt_slot not in child_parents[tgt]:
+                        slot = alt_slot
                 child_parents.setdefault(tgt, {})[slot] = src
+                pedi = str(edge.get("pedigree") or edge.get("relationship_type") or "").strip().lower()
+                if pedi and pedi not in ("birth", "biological"):
+                    child_pedigrees_map.setdefault(tgt, {})[slot] = pedi
 
         for child_id, parents in child_parents.items():
             f_id = parents.get("father", "")
@@ -493,6 +528,7 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
                     "children": [],
                     "marriage_date": "",
                     "marriage_place": "",
+                    "child_pedigrees": {},
                 }
                 pair_sorted = tuple(sorted((f_id, m_id)))
                 if f_id and m_id and pair_sorted in spouse_pairs:
@@ -501,6 +537,10 @@ def _extract_graph_nodes_and_families(data: dict[str, Any]) -> tuple[dict[str, d
                     parent_pairs[key]["marriage_place"] = sp.get("marriage_place", "")
                     parent_pairs[key]["notes"] = sp.get("notes", "")
             parent_pairs[key]["children"].append(child_id)
+            if child_id in child_pedigrees_map:
+                pedi_vals = list(child_pedigrees_map[child_id].values())
+                if pedi_vals:
+                    parent_pairs[key]["child_pedigrees"][child_id] = pedi_vals[0]
 
         for fam in list(parent_pairs.values()) + list(spouse_pairs.values()):
             families.append(fam)
@@ -529,7 +569,7 @@ def json_to_gedcom(
     if direct_only:
         nodes_map = {
             nid: n for nid, n in nodes_map.items()
-            if n.get("is_direct_ancestor") is True or n.get("ahnentafel")
+            if n.get("is_direct_ancestor") is True or n.get("ahnentafel") or n.get("kekule_num")
         }
 
     kept_ids = set(nodes_map.keys())
@@ -602,9 +642,7 @@ def json_to_gedcom(
             ged_name = f"{given} /{surname}/".strip() if surname else (full_name or nid)
 
         lines.extend(split_utf8_gedcom_lines(1, "NAME", ged_name))
-        sex = str(node.get("sex") or "U").strip().upper()
-        if sex not in ("M", "F", "U"):
-            sex = "U"
+        sex = normalize_sex(node.get("sex"))
         lines.append(f"1 SEX {sex}")
 
         if not (redact_living and is_living):
@@ -641,8 +679,12 @@ def json_to_gedcom(
                     lines.extend(split_utf8_gedcom_lines(1, "SOUR", s_txt))
 
             note_parts: list[str] = []
-            if node.get("ahnentafel"):
-                note_parts.append(f"Ahnentafel: {node['ahnentafel']}")
+            raw_k = node.get("ahnentafel") if node.get("ahnentafel") is not None else node.get("kekule_num")
+            if raw_k is not None and str(raw_k).strip():
+                k_str = str(raw_k).strip()
+                if k_str.isdigit():
+                    k_str = f"K#{k_str}"
+                note_parts.append(f"Ahnentafel: {k_str}")
             raw_notes = node.get("notes")
             if isinstance(raw_notes, list):
                 raw_notes = "\n".join(str(x) for x in raw_notes if x)
@@ -698,8 +740,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tree-name", default="Genealogy Sitter Export", help="GEDCOM header tree name")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
+    parser.add_argument("--no-log", action="store_true", help="Disable automatic telemetry ledger logging")
+    parser.add_argument("--ledger", help="Optional override path for runs.jsonl ledger")
     args = parser.parse_args(argv)
 
+    ledger_p = Path(args.ledger) if args.ledger else None
     in_path = Path(args.input)
     if not in_path.is_file():
         print(f"Input file not found: {in_path}", file=sys.stderr)
@@ -709,6 +754,19 @@ def main(argv: list[str] | None = None) -> int:
         res = validate_gedcom_text(in_path.read_text(encoding="utf-8", errors="replace"))
         ok = res["ok"] and (not args.strict or not res["warnings"])
         res["ok"] = ok
+        gps_telemetry.record_run(
+            tool="gps_gedcom",
+            action="validate_strict" if args.strict else "validate",
+            target=str(in_path),
+            target_path=in_path,
+            status="PASS" if ok else "FAIL",
+            individuals=res.get("individuals_count", 0),
+            families=res.get("families_count", 0),
+            blockers=len(res.get("errors", [])),
+            majors=len(res.get("warnings", [])),
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
         if args.json:
             print(json.dumps(res, indent=2))
         else:
@@ -730,6 +788,17 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.output).write_text(out_str + "\n", encoding="utf-8")
         else:
             print(out_str)
+        gps_telemetry.record_run(
+            tool="gps_gedcom",
+            action="ged_to_json",
+            target=str(in_path),
+            target_path=in_path,
+            status="OK",
+            individuals=len(payload["individuals"]),
+            families=len(payload["families"]),
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
         return 0
 
     if args.json_to_ged or args.redact_living:
@@ -747,10 +816,25 @@ def main(argv: list[str] | None = None) -> int:
             redact_living=args.redact_living,
             tree_name=args.tree_name,
         )
-        if args.output:
-            Path(args.output).write_text(ged_text, encoding="utf-8")
+        out_p = Path(args.output) if args.output else None
+        if out_p:
+            out_p.write_text(ged_text, encoding="utf-8")
         else:
             print(ged_text, end="")
+        val = validate_gedcom_text(ged_text)
+        gps_telemetry.record_run(
+            tool="gps_gedcom",
+            action="json_to_ged_redact" if args.redact_living else "json_to_ged",
+            target=str(out_p or in_path),
+            target_path=out_p or in_path,
+            status="PASS" if val["ok"] else "FAIL",
+            individuals=val.get("individuals_count", 0),
+            families=val.get("families_count", 0),
+            blockers=len(val.get("errors", [])),
+            majors=len(val.get("warnings", [])),
+            ledger_path=ledger_p,
+            no_log=args.no_log,
+        )
         return 0
 
     parser.print_help()

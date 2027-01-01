@@ -9,18 +9,18 @@ Use this skill when hunting brick-wall ancestors, resolving spelling drift, or s
 
 ## 1. Phonetic & Dialect Name Expansion
 
-Generate NARA Soundex, Cologne Phonetics, *Rufname* (traditional German call-name) variants, historical diminutives, and cursive OCR confusions from [surname_orthography.json](../../../resources/surname_orthography.json):
+Always invoke scripts from `<plugin-root>/scripts/` (not under `skills/`). Generate NARA Soundex, Cologne Phonetics, *Rufname* (traditional German call-name) variants, historical diminutives, and cursive/Kurrent OCR confusions from [surname_orthography.json](../../../resources/surname_orthography.json):
 
 ```bash
-python3 scripts/gps_search.py --expand-name "Mueller" --given-name "Johann Friedrich" --dialect german_pa_dutch --json
+python3 <plugin-root>/scripts/gps_search.py --expand-name "Mueller" --given-name "Johann Friedrich" --dialect german_pa_dutch --json
 ```
 
 ## 2. Historical Jurisdiction Time-Machine
 
-Resolve which parent county or state held records on a specific event year:
+Resolve which parent county, state, province, or historical realm held records on a specific event year:
 
 ```bash
-python3 scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" --year 1840 --json
+python3 <plugin-root>/scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" --year 1840 --json
 ```
 
 ## 3. Fellegi-Sunter Bayesian Record Scoring
@@ -28,5 +28,7 @@ python3 scripts/gps_search.py --jurisdiction-lookup "Charleston, West Virginia" 
 Score a candidate JSON pair (`person_a`, `person_b` with keys `surname`, `given_name`, `sex`, `birth_year`, `death_year`, `event_year`, `place`, `fan_anchors`) with symmetric sex and post-mortem `VETO` gates:
 
 ```bash
-python3 scripts/gps_search.py --score-pair <candidate_pair.json> --json
+python3 <plugin-root>/scripts/gps_search.py --score-pair <candidate_pair.json> --json
 ```
+
+Every run is automatically logged to `.genealogy-sitter/runs.jsonl` (inspect via `python3 <plugin-root>/scripts/gps_telemetry.py --summary`).

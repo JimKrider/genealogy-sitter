@@ -8,6 +8,7 @@ venv/
 # Test / tool caches
 .pytest_cache/
 .tripsitter/
+.genealogy-sitter/
 .worktrees/
 
 # OS & editor artifacts

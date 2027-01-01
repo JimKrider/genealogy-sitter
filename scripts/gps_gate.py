@@ -26,6 +26,8 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import gps_gedcom  # noqa: E402
+import gps_telemetry  # noqa: E402
+from collections import Counter  # noqa: E402
 
 DEFAULT_JURISDICTIONS_PATH = REPO_ROOT / "resources" / "jurisdictions.json"
 
@@ -57,6 +59,100 @@ PROSE_DEATH_RE = re.compile(
     r"\b(?:died|d\.|gest\.?|buried)\s*(?:circa|abt\.?|about|c\.)?\s*(\d{4})\b",
     re.IGNORECASE,
 )
+RELATIVE_CONTEXT_RE = re.compile(
+    r"\b(?:son\s+of|daughter\s+of|child\s+of|father|mother|parents?|husband|wife|spouse|"
+    r"brother|sister|sibling|in-law|beside|widow|widower|grandfather|grandmother|"
+    r"uncle|aunt|cousin|nephew|niece|descendant|ancestor|homonym|not\s+to\s+be\s+confused|"
+    r"distinguished\s+from|housemates?|married\s+[A-Z]|buried\s+(?:beside|with|near))\b",
+    re.IGNORECASE,
+)
+RETROSPECTIVE_SOURCE_RE = re.compile(
+    r"\b(?:obit(?:uary)?|death\s+notice|estate|probate|will|headstone|gravestone|marker|"
+    r"cemetery|burial|biography|memorial|tribute|annual\s+report|history|compilation|"
+    r"family\s+bible|family\s+record|lineage|genealogy|pedigree|index|descendancy|"
+    r"ahnentafel|dar|sar|funeral|necrology|retrospective|roster|book|monograph|merge\s+printout|"
+    r"ancestry\.com|find\s+a\s+grave|wikitree|familysearch)\b",
+    re.IGNORECASE,
+)
+NODE_NOTES_PATH_RE = re.compile(r"^nodes\[(\d+)\]\.notes$")
+
+
+def _extract_subject_prose_years(notes_text: str, pattern: re.Pattern[str]) -> list[int]:
+    """Extract subject birth/death years from prose while ignoring quoted/bracketed relative dates."""
+    if not notes_text:
+        return []
+    # Mask quoted inscriptions and bracketed/parenthetical inline relative tags
+    scrubbed = re.sub(r"['\"][^'\"]{0,240}['\"]", " ", notes_text)
+    scrubbed = re.sub(r"\[[^\]]{0,240}\]", " ", scrubbed)
+    scrubbed = re.sub(r"\([^)]{0,240}\)", " ", scrubbed)
+
+    years: list[int] = []
+    for clause in re.split(r"[.;\n]+", scrubbed):
+        clause = clause.strip()
+        if not clause:
+            continue
+        for m in pattern.finditer(clause):
+            prefix = clause[max(0, m.start() - 75):m.start()]
+            if RELATIVE_CONTEXT_RE.search(prefix):
+                continue
+            years.append(int(m.group(1)))
+    return years
+
+
+def _extract_gedcomx_citations(node: dict[str, Any]) -> list[str]:
+    gx = node.get("gedcomx")
+    if not gx:
+        return []
+    citations: list[str] = []
+    if isinstance(gx, dict):
+        for key in ("sources", "citations", "evidence", "sourceDescriptions"):
+            val = gx.get(key)
+            if isinstance(val, list):
+                for item in val:
+                    if isinstance(item, dict):
+                        txt = " ".join(
+                            str(item.get(k) or "")
+                            for k in ("title", "citation", "url", "about", "id", "description")
+                            if item.get(k)
+                        ).strip()
+                        if txt:
+                            citations.append(txt)
+                    elif str(item).strip():
+                        citations.append(str(item).strip())
+        for key in ("about", "url", "source", "citation"):
+            if gx.get(key) and str(gx[key]).strip():
+                citations.append(str(gx[key]).strip())
+    elif isinstance(gx, list):
+        for item in gx:
+            if str(item).strip():
+                citations.append(str(item).strip())
+    return citations
+
+
+def _load_sources_catalog(path: Path | None) -> tuple[dict[str, list[str]], list[dict[str, Any]]]:
+    """Load an optional external sources catalog JSON ({'sources': [...]}) keyed by linked person_id."""
+    if not path or not path.is_file():
+        return {}, []
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    sources = raw.get("sources") if isinstance(raw, dict) else raw
+    if not isinstance(sources, list):
+        return {}, []
+    by_pid: dict[str, list[str]] = {}
+    records: list[dict[str, Any]] = []
+    for src in sources:
+        if not isinstance(src, dict):
+            continue
+        records.append(src)
+        label = " ".join(
+            str(src.get(k) or "").strip()
+            for k in ("source_id", "title", "category", "source_type", "rel_path")
+            if src.get(k)
+        ).strip()
+        for lp in src.get("linked_people") or []:
+            lpid = lp.get("person_id") if isinstance(lp, dict) else str(lp)
+            if lpid and label:
+                by_pid.setdefault(str(lpid), []).append(label)
+    return by_pid, records
 
 
 def parse_date_info(raw: str | None) -> tuple[dt.date | None, int | None, str]:
@@ -247,11 +343,13 @@ def run_audit(
     gedcom_path: Path | None = None,
     graph_path: Path | None = None,
     jurisdictions_path: Path | None = None,
+    sources_catalog_path: Path | None = None,
     public_mode: bool = False,
 ) -> dict[str, Any]:
     people, families, raw_payload = normalize_input_dataset(gedcom_path=gedcom_path, graph_path=graph_path)
     findings: list[dict[str, Any]] = []
     jurisdictions = load_jurisdictions(jurisdictions_path)
+    catalog_by_pid, catalog_records = _load_sources_catalog(sources_catalog_path)
 
     if gedcom_path is not None:
         gval = gps_gedcom.validate_gedcom_text(raw_payload["gedcom_text"])
@@ -273,11 +371,11 @@ def run_audit(
 
         is_same_sex = bool(fam.get("same_sex"))
         if husb and husb in people and not is_same_sex:
-            if str(people[husb].get("sex", "")).upper() == "F":
+            if gps_gedcom.normalize_sex(people[husb].get("sex")) == "F":
                 add_finding(findings, "BLOCKER", "SEX_ROLE_MISMATCH", "A_KINSHIP", f"{fid}/{husb}",
                             f"Family {fid} assigns female individual {husb} ({people[husb].get('name')}) as HUSB")
         if wife and wife in people and not is_same_sex:
-            if str(people[wife].get("sex", "")).upper() == "M":
+            if gps_gedcom.normalize_sex(people[wife].get("sex")) == "M":
                 add_finding(findings, "BLOCKER", "SEX_ROLE_MISMATCH", "A_KINSHIP", f"{fid}/{wife}",
                             f"Family {fid} assigns male individual {wife} ({people[wife].get('name')}) as WIFE")
 
@@ -351,12 +449,17 @@ def run_audit(
     k_by_pid: dict[str, list[int]] = {}
     owners_of_k: dict[int, list[str]] = {}
     for pid, p in people.items():
-        k_nums, has_none = parse_k_numbers(p.get("ahnentafel") or p.get("k_number") or p.get("k_numbers"))
+        raw_k = (
+            p.get("ahnentafel")
+            if p.get("ahnentafel") is not None
+            else (p.get("kekule_num") if p.get("kekule_num") is not None else (p.get("k_number") or p.get("k_numbers")))
+        )
+        k_nums, has_none = parse_k_numbers(raw_k)
         if has_none:
             add_finding(findings, "BLOCKER", "K_NONE_LITERAL", "A_KINSHIP", pid,
                         f"Individual {pid} ({p.get('name')}) contains invalid 'K#None' Ahnentafel token")
         k_by_pid[pid] = k_nums
-        sex = str(p.get("sex") or "").upper()
+        sex = gps_gedcom.normalize_sex(p.get("sex"))
         for k in k_nums:
             owners_of_k.setdefault(k, []).append(pid)
             if k > 1 and sex in ("M", "F"):
@@ -484,6 +587,8 @@ def run_audit(
         conf = str(p.get("confidence") or "").strip().lower()
         status_str = str(p.get("status") or "").strip().lower()
         sources_list = [str(s).strip() for s in (p.get("sources") or []) if str(s).strip()]
+        sources_list.extend(_extract_gedcomx_citations(p))
+        sources_list.extend(catalog_by_pid.get(pid, []))
         sources_blob = " | ".join(sources_list)
         if conf in ("high", "verified", "proven"):
             if status_str in ("tentative", "speculative", "candidate", "unverified"):
@@ -498,16 +603,56 @@ def run_audit(
 
         notes_text = str(p.get("notes") or "")
         if notes_text:
-            for bm in PROSE_BIRTH_RE.finditer(notes_text):
-                prose_by = int(bm.group(1))
+            for prose_by in _extract_subject_prose_years(notes_text, PROSE_BIRTH_RE):
                 if b_year and abs(prose_by - b_year) > 2:
                     add_finding(findings, "MAJOR", "PROSE_FIELD_CONTRADICTION", "D_EVIDENCE", pid,
                                 f"{name} structured birth year {b_year} contradicts biographical note 'born {prose_by}'")
-            for dm in PROSE_DEATH_RE.finditer(notes_text):
-                prose_dy = int(dm.group(1))
+            for prose_dy in _extract_subject_prose_years(notes_text, PROSE_DEATH_RE):
                 if d_year and abs(prose_dy - d_year) > 2:
                     add_finding(findings, "MAJOR", "PROSE_FIELD_CONTRADICTION", "D_EVIDENCE", pid,
                                 f"{name} structured death year {d_year} contradicts biographical note 'died {prose_dy}'")
+
+    # External source-catalog timeline check (catches over-linking & homonym conflation)
+    for src in catalog_records:
+        sid = str(src.get("source_id") or "SOURCE")
+        _, ev_year, ev_qual = parse_date_info(src.get("event_date"))
+        if not ev_year or ev_qual == "RANGE":
+            continue
+        meta_blob = " ".join(
+            str(src.get(k) or "")
+            for k in ("title", "summary", "category", "source_type", "rel_path")
+            if src.get(k)
+        )
+        if RETROSPECTIVE_SOURCE_RE.search(meta_blob):
+            continue
+        for lp in src.get("linked_people") or []:
+            lpid = str(lp.get("person_id") if isinstance(lp, dict) else lp)
+            if lpid not in people:
+                continue
+            lp_rat = str(lp.get("rationale") or "") if isinstance(lp, dict) else ""
+            if RETROSPECTIVE_SOURCE_RE.search(lp_rat):
+                continue
+            person = people[lpid]
+            _, pb_year, pb_qual = parse_date_info(person.get("birth_date") or person.get("birth"))
+            _, pd_year, pd_qual = parse_date_info(person.get("death_date") or person.get("death"))
+            if pb_year and pb_qual != "BEF" and ev_year < (pb_year - 1):
+                add_finding(
+                    findings,
+                    "MAJOR",
+                    "SOURCE_TIMELINE_MISMATCH",
+                    "D_EVIDENCE",
+                    f"{sid}/{lpid}",
+                    f"Source {sid} ({ev_year}) predates linked person {person.get('name')} ({lpid}, born {pb_year})",
+                )
+            elif pd_year and pd_qual != "AFT" and ev_year > (pd_year + 5):
+                add_finding(
+                    findings,
+                    "MAJOR",
+                    "SOURCE_TIMELINE_MISMATCH",
+                    "D_EVIDENCE",
+                    f"{sid}/{lpid}",
+                    f"Source {sid} ({ev_year}) occurs >5 years after linked person {person.get('name')} ({lpid}, died {pd_year})",
+                )
 
     for (dob_s, dod_s), pids in exact_dob_dod_index.items():
         if len(pids) > 1:
@@ -549,6 +694,15 @@ def run_audit(
                 add_finding(findings, "BLOCKER", "LIVING_DOB_UNREDACTED", "E_PRIVACY", pid,
                             f"Living person {pid} retains birth date '{lbirth}' in public-mode export")
 
+        raw_nodes_list = raw_payload.get("nodes") if isinstance(raw_payload, dict) and isinstance(raw_payload.get("nodes"), list) else []
+        living_full_names = [
+            str(lp.get("name") or "").strip()
+            for lp in living_people.values()
+            if str(lp.get("name") or "").strip()
+            and not str(lp.get("name") or "").strip().lower().startswith("living")
+            and len(str(lp.get("name") or "").strip()) >= 5
+        ]
+
         for path_key, text_val in flat_strings:
             if SSN_RE.search(text_val):
                 add_finding(findings, "BLOCKER", "SSN_PATTERN_LEAK", "E_PRIVACY", path_key,
@@ -559,6 +713,28 @@ def run_audit(
             # Check secondary surfaces independently of primary node lbirth
             low_key = path_key.lower()
             if any(tok in low_key for tok in ("famil", "couple", "transcription", "notes")) and not low_key.endswith((".birth_date", ".birth")):
+                # If this is a deceased person's own notes field, skip their own deceased birth/death years
+                node_m = NODE_NOTES_PATH_RE.match(path_key)
+                if node_m and int(node_m.group(1)) < len(raw_nodes_list):
+                    owner_node = raw_nodes_list[int(node_m.group(1))]
+                    if isinstance(owner_node, dict) and not gps_gedcom.is_person_living(owner_node, current_year):
+                        # Only flag deceased notes if a living person's name or an explicit living birth date appears
+                        leaked_name = next((ln for ln in living_full_names if re.search(rf"\b{re.escape(ln)}\b", text_val, re.IGNORECASE)), None)
+                        if leaked_name:
+                            add_finding(findings, "BLOCKER", "LIVING_SECONDARY_SURFACE_LEAK", "E_PRIVACY", path_key,
+                                        f"Living person name '{leaked_name}' leaked in deceased node notes '{path_key}'")
+                        else:
+                            _, own_by, _ = parse_date_info(owner_node.get("birth_date") or owner_node.get("birth"))
+                            # Remove closed deceased lifespans (e.g. 1930-1994) before scanning for living births
+                            cleaned_txt = re.sub(r"\b(?:19|20)\d{2}\s*[–—-]\s*(?:19|20)\d{2}\b", " ", text_val)
+                            for bm in re.finditer(r"\b(?:born|b\.)\s+(?:[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+)?(\d{4})\b", cleaned_txt, re.IGNORECASE):
+                                yr_val = int(bm.group(1))
+                                if yr_val >= (current_year - gps_gedcom.LIVING_AGE_THRESHOLD) and yr_val != own_by:
+                                    add_finding(findings, "BLOCKER", "LIVING_SECONDARY_SURFACE_LEAK", "E_PRIVACY", path_key,
+                                                f"Potential living birth year {yr_val} leaked in secondary surface '{path_key}'")
+                                    break
+                        continue
+
                 for yr_m in re.finditer(r"\b(19\d{2}|20\d{2})\b", text_val):
                     yr_val = int(yr_m.group(1))
                     if yr_val >= (current_year - gps_gedcom.LIVING_AGE_THRESHOLD) and re.search(r"\b(?:born|b\.|\d{4}-\d{2}-\d{2})\b", text_val, re.IGNORECASE):
@@ -591,10 +767,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gedcom", help="Path to GEDCOM (.ged) file")
     parser.add_argument("--graph", help="Path to JSON lineage graph")
     parser.add_argument("--jurisdictions", help="Optional custom jurisdictions JSON rulebook")
+    parser.add_argument("--sources-catalog", help="Optional external sources catalog JSON (e.g. sources_and_matches.json)")
     parser.add_argument("--public-mode", action="store_true", help="Enforce strict public living-person redaction")
     parser.add_argument("--strict", action="store_true", help="Fail on MAJOR findings as well as BLOCKERs")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
     parser.add_argument("--out-report", help="Optional path to write JSON report")
+    parser.add_argument("--no-log", action="store_true", help="Disable automatic telemetry ledger logging")
+    parser.add_argument("--ledger", help="Optional override path for runs.jsonl ledger")
     args = parser.parse_args(argv)
 
     gedcom_path = Path(args.gedcom) if args.gedcom else None
@@ -620,12 +799,36 @@ def main(argv: list[str] | None = None) -> int:
         gedcom_path=gedcom_path,
         graph_path=graph_path,
         jurisdictions_path=Path(args.jurisdictions) if args.jurisdictions else None,
+        sources_catalog_path=Path(args.sources_catalog) if args.sources_catalog else None,
         public_mode=args.public_mode,
     )
 
     strict_ok = res["ok"] and (not args.strict or res["summary"]["majors"] == 0)
     res["ok"] = strict_ok
     res["status"] = "PASS" if strict_ok else "FAIL"
+
+    target_p = gedcom_path or graph_path
+    code_counts = dict(Counter(f["code"] for f in res["findings"]).most_common(8))
+    action_parts = ["audit"]
+    if args.public_mode:
+        action_parts.append("public")
+    if args.strict:
+        action_parts.append("strict")
+    gps_telemetry.record_run(
+        tool="gps_gate",
+        action="_".join(action_parts),
+        target=str(target_p),
+        target_path=target_p,
+        status=res["status"],
+        individuals=res["summary"]["individuals"],
+        families=res["summary"]["families"],
+        blockers=res["summary"]["blockers"],
+        majors=res["summary"]["majors"],
+        nits=res["summary"]["nits"],
+        top_codes=code_counts,
+        ledger_path=Path(args.ledger) if args.ledger else None,
+        no_log=args.no_log,
+    )
 
     if args.out_report:
         Path(args.out_report).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")

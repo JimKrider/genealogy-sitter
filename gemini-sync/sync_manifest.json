@@ -7,57 +7,57 @@
       "source_path": "GEMINI.md",
       "bundle_file": "01_GEMINI_CLI_CONTEXT.md",
       "category": "context",
-      "source_sha256": "814d5cad49d60240887fb9790ad5ca62f28037143f8c46b26f1e9af9bb458444",
-      "bundle_sha256": "8666cc61201b109e87d382549612194ee216c556132eacf8a00564aa2de3f255"
+      "source_sha256": "fc225d21e34db2ab33989e4caa4152e3a44270685c9328740bfc60a51f5ef4f1",
+      "bundle_sha256": "071eac82b6a6a366a6ffed1304d57c667fb5d96950f7f9226ce03e17b10c8eb9"
     },
     {
       "source_path": "docs/ARCHITECTURE.md",
       "bundle_file": "doc__ARCHITECTURE.md",
       "category": "doc",
-      "source_sha256": "ab691a2d1de6628838ec0873884d83b6e7b64a3026138614505f15ba50eb572b",
-      "bundle_sha256": "748fd428f5e9ae319f3604fa13accbeccc44f957f5e469dac495d19867102a16"
+      "source_sha256": "9b44701a95d00cf924764e2f1979792da34794da07f148c834b1ba708cc77810",
+      "bundle_sha256": "de09d3561a41557330508ed16f40f4d22e92350209316887b9b674f8768a7fd4"
     },
     {
       "source_path": "agents/gps-auditor.md",
       "bundle_file": "agent__gps-auditor.md",
       "category": "agent",
-      "source_sha256": "25a77f99b12a95f64bc422aae13a2131452d7981dec75560b6de7f645d610f07",
-      "bundle_sha256": "94cdfad9e6bdacbbc3b3e23ef3879cae7e67c217d2b89d3f6bfd9b6e23532d26"
+      "source_sha256": "1cac54f236fe9d7579663211791e014711c5de4178f00e0a1fe8306a13aa12e8",
+      "bundle_sha256": "ac69aaba38b55857ab7b78ae682cdff2d515814d890bc1494c683a133904981e"
     },
     {
       "source_path": "agents/gps-privacy.md",
       "bundle_file": "agent__gps-privacy.md",
       "category": "agent",
-      "source_sha256": "51049740f18a68d600822d5451136b0fd7528877419fd8dfabbe707554a4a942",
-      "bundle_sha256": "95abecac748ec96a2e85ad3608573654bf008a510f657d56ee341d7c8762de8d"
+      "source_sha256": "229dea636277dc18e77be062a94f6e5ac46dcca07ba804b645526f486767fd71",
+      "bundle_sha256": "2fc046faaf3667801124267f6fdaebbf0deee419b7c63de300ccdf5632115f60"
     },
     {
       "source_path": "skills/gps-audit/SKILL.md",
       "bundle_file": "skill__gps-audit.md",
       "category": "skill",
-      "source_sha256": "41a3e865f5ad287f4709083994e663f5f9773925b2859338808435fa1acba1aa",
-      "bundle_sha256": "c3628120a5ad96520218eef73326eb47058fb2b2a9788ac7799db693d460b5fc"
+      "source_sha256": "1e01fc4ced3ca6793a2bcb47d59a5e698a05f73de3fdde8ee8ceb32843325a4d",
+      "bundle_sha256": "9f3e76ac73f15fb3dfb725cbf0b1d7c789b9b304f25ee2708720e349064e07d0"
     },
     {
       "source_path": "skills/gps-redact/SKILL.md",
       "bundle_file": "skill__gps-redact.md",
       "category": "skill",
-      "source_sha256": "41d0034f0ef1b4f741742659ea96e74ed17323b3a61da287c07daefb2a128d99",
-      "bundle_sha256": "b9679adc0594939dd8ab8dbef09b4f7830b71644cd86220fd04cc7ca1f395ce8"
+      "source_sha256": "aed458cd74c24db5b3460f2ee4de615b0b5f2dc066db363f5df0e38e37ec9489",
+      "bundle_sha256": "c51d1155cb3ee1f60bef902af89331dd79d6bd831e61b09367572322880aa8a1"
     },
     {
       "source_path": "skills/gps-search/SKILL.md",
       "bundle_file": "skill__gps-search.md",
       "category": "skill",
-      "source_sha256": "b2b8ec7f484c251d9fb314d9e5d7dedbdcda5ccb18ca2f9136d4395489ef4e25",
-      "bundle_sha256": "4fca6a61d7a4bc24a9a51669a947e9fb15dc261d4d50d19e7754aae0ea7896bb"
+      "source_sha256": "5a18657f621e6b2a7f13bd6d90e6811d2a570b08936fdcae83c1764c0fd765f9",
+      "bundle_sha256": "c540232f97e3f9a6a032a7db86b3e3697925d34d687c1a3ca93165df03a1a1ad"
     },
     {
       "source_path": "resources/standards/gps-standard.md",
       "bundle_file": "standard__gps-standard.md",
       "category": "standard",
-      "source_sha256": "8f1a7175e7f0fddaa3a6341aa5652ca4c90e6eabb3362114b9b2930005477e4c",
-      "bundle_sha256": "4ad323d26bad3d2ee372861acfe370075223c717961974fcd9ad5a7614ef5392"
+      "source_sha256": "d1233904d79444a40ef0a71b922db0b5861fbd54f402bd33ff949ab69a5a394f",
+      "bundle_sha256": "d65c92820ee860f0ac2a9d2a67d90c0d2fc38df9dc7fc7b0c2096e1c7a5c8abe"
     }
   ]
 }

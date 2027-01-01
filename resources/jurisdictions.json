@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "description": "Historical jurisdiction formation and civil vital registration start years for genealogical anachronism detection.",
   "jurisdictions": [
     {
@@ -249,6 +249,102 @@
       "formed_year": 1853,
       "civil_vital_start_year": 1919,
       "parent_jurisdiction": "DeKalb County, Georgia"
+    },
+    {
+      "id": "pa_lancaster",
+      "label": "Lancaster County, Pennsylvania",
+      "patterns": ["lancaster\\s+(?:co\\.?|county),\\s*(?:pa|pennsylvania)\\b"],
+      "formed_year": 1729,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Chester County, Pennsylvania (prior to 10 May 1729)"
+    },
+    {
+      "id": "md_frederick",
+      "label": "Frederick County, Maryland",
+      "patterns": ["frederick\\s+(?:co\\.?|county),\\s*(?:md|maryland)\\b"],
+      "formed_year": 1748,
+      "civil_vital_start_year": 1898,
+      "parent_jurisdiction": "Prince George's and Baltimore Counties, Maryland (prior to 10 Dec 1748)"
+    },
+    {
+      "id": "pa_berks",
+      "label": "Berks County, Pennsylvania",
+      "patterns": ["berks\\s+(?:co\\.?|county),\\s*(?:pa|pennsylvania)\\b"],
+      "formed_year": 1752,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Philadelphia, Chester, and Lancaster Counties, Pennsylvania (prior to 11 Mar 1752)"
+    },
+    {
+      "id": "pa_montgomery",
+      "label": "Montgomery County, Pennsylvania",
+      "patterns": ["montgomery\\s+(?:co\\.?|county),\\s*(?:pa|pennsylvania)\\b"],
+      "formed_year": 1784,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Philadelphia County, Pennsylvania (prior to 10 Sep 1784)"
+    },
+    {
+      "id": "pa_delaware",
+      "label": "Delaware County, Pennsylvania",
+      "patterns": ["delaware\\s+(?:co\\.?|county),\\s*(?:pa|pennsylvania)\\b"],
+      "formed_year": 1789,
+      "civil_vital_start_year": 1906,
+      "parent_jurisdiction": "Chester County, Pennsylvania (prior to 26 Sep 1789)"
+    },
+    {
+      "id": "nj_warren",
+      "label": "Warren County, New Jersey",
+      "patterns": ["warren\\s+(?:co\\.?|county),\\s*(?:nj|new jersey)\\b"],
+      "formed_year": 1824,
+      "civil_vital_start_year": 1848,
+      "parent_jurisdiction": "Sussex County, New Jersey (prior to 20 Nov 1824)"
+    },
+    {
+      "id": "in_cass",
+      "label": "Cass County, Indiana",
+      "patterns": ["cass\\s+(?:co\\.?|county),\\s*(?:in|indiana)\\b"],
+      "formed_year": 1829,
+      "civil_vital_start_year": 1882,
+      "parent_jurisdiction": "Carroll County, Indiana (prior to 13 Apr 1829)"
+    },
+    {
+      "id": "fl_seminole",
+      "label": "Seminole County, Florida",
+      "patterns": ["seminole\\s+(?:co\\.?|county),\\s*(?:fl|florida)\\b"],
+      "formed_year": 1913,
+      "civil_vital_start_year": 1917,
+      "parent_jurisdiction": "Orange County, Florida (prior to 25 Apr 1913)"
+    },
+    {
+      "id": "ca_ontario",
+      "label": "Ontario, Canada",
+      "patterns": ["(?:,\\s*|^)ontario(?:\\s*,\\s*canada)?$"],
+      "formed_year": 1867,
+      "civil_vital_start_year": 1869,
+      "parent_jurisdiction": "Canada West, Province of Canada (1841-1867) or Upper Canada (1791-1841)"
+    },
+    {
+      "id": "ca_quebec",
+      "label": "Quebec, Canada",
+      "patterns": ["(?:,\\s*|^)quebec(?:\\s*,\\s*canada)?$"],
+      "formed_year": 1867,
+      "civil_vital_start_year": 1621,
+      "parent_jurisdiction": "Canada East, Province of Canada (1841-1867) or Lower Canada (1791-1841)"
+    },
+    {
+      "id": "it_kingdom_of_italy",
+      "label": "Kingdom of Italy",
+      "patterns": ["\\bkingdom of italy\\b", "\\bregno d['’]italia\\b"],
+      "formed_year": 1861,
+      "civil_vital_start_year": 1866,
+      "parent_jurisdiction": "Kingdom of the Two Sicilies (Stato Civile from 1809), Papal States, Kingdom of Sardinia, or Austrian Lombardy-Venetia (prior to 17 Mar 1861)"
+    },
+    {
+      "id": "de_german_empire",
+      "label": "German Empire",
+      "patterns": ["\\bgerman empire\\b", "\\bdeutsches reich\\b"],
+      "formed_year": 1871,
+      "civil_vital_start_year": 1876,
+      "parent_jurisdiction": "German Confederation states such as Kingdom of Prussia, Kingdom of Bavaria, Kingdom of Wuerttemberg, or Grand Duchy of Baden (prior to 18 Jan 1871)"
     }
   ]
 }
